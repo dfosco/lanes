@@ -7,7 +7,7 @@ import {
   composeRoleTitle, defaultLaneEnvironmentSettings, enforceRoleTitle, laneEnvironmentSettings, topicOf,
   MAX_AGENT_TITLE_CHARS, type LaneEnvironmentSettings,
 } from "../shared/lane-environment";
-import { createLaneEnvironment, effectiveActivation, CONTINUATION_TTL_MS, PENDING_MANAGER_TTL_MS } from "./lane-environment";
+import { createLaneEnvironment, effectiveActivation, CONTINUATION_TTL_MS, PENDING_MANAGER_TTL_MS, resolvePaseoExecutable } from "./lane-environment";
 import { createLaneEnvironmentStore, laneEnvironmentStateFile, StaleRevisionError, emptyEnvironmentState } from "./lane-environment-store";
 
 type FakeAgent = {
@@ -15,6 +15,26 @@ type FakeAgent = {
   activeTurn: unknown | null; pendingPermissions: unknown[] | null;
   runtimeInfo: { provider: string; model?: string | null } | null;
 };
+
+describe("resolvePaseoExecutable", () => {
+  it("finds the executable CLI in the containing macOS app with a bare PATH", async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "paseo-bundle-"));
+    try {
+      const helper = path.join(root, "Paseo.app/Contents/Frameworks/Paseo Helper.app/Contents/MacOS/Paseo Helper");
+      const cli = path.join(root, "Paseo.app/Contents/Resources/bin/paseo");
+      await fs.mkdir(path.dirname(helper), { recursive: true });
+      await fs.mkdir(path.dirname(cli), { recursive: true });
+      await fs.writeFile(helper, "");
+      await fs.writeFile(cli, "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+
+      await expect(resolvePaseoExecutable(helper, "/usr/bin:/bin", "darwin")).resolves.toBe(cli);
+      await fs.chmod(cli, 0o644);
+      await expect(resolvePaseoExecutable(helper, "/usr/bin:/bin", "darwin")).resolves.toBe("paseo");
+    } finally {
+      await fs.rm(root, { recursive: true, force: true });
+    }
+  });
+});
 
 function fakePaseo(options: { workspaces?: Record<string, string>; agents?: FakeAgent[]; createFails?: boolean; sendFails?: boolean } = {}) {
   const agents = new Map((options.agents ?? []).map((agent) => [agent.id, { ...agent }]));
