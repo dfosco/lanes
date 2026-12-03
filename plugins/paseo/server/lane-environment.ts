@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { execFile } from "node:child_process";
+import { access } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import type { PaseoApi } from "@getpaseo/client";
@@ -104,12 +105,36 @@ async function readAgent(paseo: PaseoApi, agentId: string): Promise<EnvironmentA
   };
 }
 
-const runPaseoCli = (args: readonly string[]): Promise<string> => new Promise((resolve, reject) => {
-  execFile("paseo", [...args], { encoding: "utf8", timeout: 10_000, maxBuffer: 2 * 1024 * 1024 }, (error, stdout) => {
+async function paseoExecutable(): Promise<string> {
+  const name = process.platform === "win32" ? "paseo.cmd" : "paseo";
+  const candidates = [
+    ...((process.env.PATH ?? "").split(path.delimiter).filter(Boolean).map((directory) => path.join(directory, name))),
+    path.join(path.dirname(process.execPath), name),
+  ];
+  for (const candidate of candidates) {
+    try { await access(candidate); return candidate; } catch { /* try the next host-configured location */ }
+  }
+  if (process.platform === "darwin") {
+    // Paseo's macOS daemon is nested in Frameworks/Paseo Helper.app while its
+    // CLI ships in the containing Paseo.app's Resources/bin directory.
+    let directory = path.dirname(process.execPath);
+    while (directory !== path.dirname(directory)) {
+      if (path.basename(directory) === "Paseo.app") {
+        const candidate = path.join(directory, "Contents", "Resources", "bin", name);
+        try { await access(candidate); return candidate; } catch { break; }
+      }
+      directory = path.dirname(directory);
+    }
+  }
+  return name;
+}
+
+const runPaseoCli = (args: readonly string[]): Promise<string> => paseoExecutable().then((executable) => new Promise((resolve, reject) => {
+  execFile(executable, [...args], { encoding: "utf8", timeout: 10_000, maxBuffer: 2 * 1024 * 1024 }, (error, stdout) => {
     if (error) reject(error);
     else resolve(stdout);
   });
-});
+}));
 
 const cliField = (record: Record<string, unknown>, ...keys: string[]): unknown => {
   for (const key of keys) if (Object.hasOwn(record, key)) return record[key];
