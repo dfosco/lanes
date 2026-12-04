@@ -473,20 +473,27 @@ export function createLaneEnvironment(dependencies: LaneEnvironmentDependencies)
       if (previousManagerId && previousManagerId !== agent.id) {
         try {
           previous = await readAgent(paseo, previousManagerId);
+          if (previous.id !== previousManagerId) {
+            throw new EnvironmentError(`Previous manager readback returned ${previous.id}, expected ${previousManagerId}.`);
+          }
           if (previous.workspaceId !== input.workspaceId) {
             throw new EnvironmentError(`Previous manager ${previousManagerId} is not in workspace ${input.workspaceId}.`);
           }
-          const formerTopic = topicOf(previous.title, current) || "Lane";
-          formerTitle = formerManagerTitle(formerTopic);
-          formerTitleResult = await applyVerifiedAgentTitle(paseo, runCli, {
-            agentId: previous.id, workspaceId: input.workspaceId, expectedCwd: previous.cwd ?? "",
-            previousTitle: previous.title, requestedTitle: formerTitle, purpose: "Former-manager",
-            isStillAllowed: formerStillCurrent,
-          });
+          // Archived sessions cannot be renamed. Native readback above confirms
+          // both identity and workspace, so leave their title and archive intact.
+          if (!previous.archivedAt) {
+            const formerTopic = topicOf(previous.title, current) || "Lane";
+            formerTitle = formerManagerTitle(formerTopic);
+            formerTitleResult = await applyVerifiedAgentTitle(paseo, runCli, {
+              agentId: previous.id, workspaceId: input.workspaceId, expectedCwd: previous.cwd ?? "",
+              previousTitle: previous.title, requestedTitle: formerTitle, purpose: "Former-manager",
+              isStillAllowed: formerStillCurrent,
+            });
+          }
         } catch (error) {
           formerTitleResult = { applied: false, error: `Former-manager title was not changed: ${String(error)}` };
         }
-        if (formerTitleResult.applied !== true) {
+        if (formerTitleResult && formerTitleResult.applied !== true) {
           let formerApplied = formerTitleResult.applied;
           let formerError = formerTitleResult.error;
           if (formerTitleResult.applied === null && previous && formerTitle && previous.title !== null) {

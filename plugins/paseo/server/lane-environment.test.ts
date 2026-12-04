@@ -366,6 +366,22 @@ describe("lane environment lifecycle", () => {
     expect(fake.sent[0]).toMatchObject({ agentId: "candidate", text: "/lane-manager Proceed as the lane manager" });
   });
 
+  it("replaces an archived former manager without renaming or restoring it", async () => {
+    const fake = fakePaseo({ agents: [
+      { id: "old", workspaceId: "ws1", cwd: "/repo/one", title: "🧭 Archived", archivedAt: "2026-12-03T00:00:00Z", status: "closed", activeTurn: null, pendingPermissions: [], runtimeInfo: null },
+      { id: "candidate", workspaceId: "ws1", cwd: "/repo/one", title: "Work on login", archivedAt: null, status: "idle", activeTurn: null, pendingPermissions: [], runtimeInfo: null },
+    ] });
+    const cli = titleCli(fake.agents);
+    const file = path.join(dir, "state.json");
+    const env = service({}, file, cli.run);
+    await env.onWorkspaceCreated({ id: "ws1" });
+    await createLaneEnvironmentStore(file).mutate(undefined, (state) => { state.workspaces.ws1!.managerId = "old"; });
+    const result = await env.assignManager(fake.paseo, { workspaceId: "ws1", agentId: "candidate" });
+    expect(result).toMatchObject({ assignmentApplied: true, formerManagerTitleApplied: null, workspace: { managerId: "candidate" } });
+    expect(fake.agents.get("old")).toMatchObject({ title: "🧭 Archived", archivedAt: "2026-12-03T00:00:00Z", status: "closed" });
+    expect(cli.calls.some((args) => args[0] === "agent" && args[1] === "update" && args[2] === "old")).toBe(false);
+  });
+
   it("keeps the assignment and reports it when the guidance cannot be delivered", async () => {
     const fake = fakePaseo({ sendFails: true, agents: [
       { id: "candidate", workspaceId: "ws1", cwd: "/repo/one", title: "Work on login", archivedAt: null, status: "idle", activeTurn: null, pendingPermissions: [], runtimeInfo: null },
