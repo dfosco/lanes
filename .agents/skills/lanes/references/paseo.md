@@ -184,15 +184,16 @@ preferences do not change an existing or resumed manager; preserve its current
 model and effort.
 
 Lanes stores a model ID, while Paseo launch requires a `provider/model` pair.
-Use live `options` output to find a ready provider that exposes the exact
-preferred model ID. Do not invent a provider prefix or assume every host has
-the same catalog. Resolve reasoning effort through the selected model's
-discovered `--thinking` options. If the preference is unavailable, select a
-supported role-appropriate model and effort from the live results; use the
-only available model or provider default when no tier comparison exists.
-Disclose requested and selected values and do not rewrite the stored
-preference. If no launchable provider/model or native default exists, report
-that actual capability blocker.
+For automatic plugin routing, let the role resolver map that policy to the
+live provider catalog. For a deliberate manual model choice, use live `options`
+output to find a ready provider that exposes the exact preferred model ID. Do
+not invent a provider prefix or assume every host has the same catalog. Resolve
+reasoning effort through the selected model's discovered `--thinking` options.
+If the preference is unavailable, select a supported role-appropriate model and
+effort from the live results; use the only available model or provider default
+when no tier comparison exists. Disclose requested and selected values and do
+not rewrite the stored preference. If no launchable provider/model or native
+default exists, report that actual capability blocker.
 
 From the Lanes checkout on Node.js 22.18 or later, the supported top-level
 launch path is the Lanes Paseo CLI (or its plugin launch dialog):
@@ -201,9 +202,22 @@ launch path is the Lanes Paseo CLI (or its plugin launch dialog):
 node plugins/paseo/cli.js options --project . --provider codex
 node plugins/paseo/cli.js options --project . --provider codex/gpt-6.1-sol
 node plugins/paseo/cli.js start --project . --ref '#g1#t1' \
-  --provider codex/gpt-6.1-sol --thinking high --speed fast \
-  --permission full-access --workspace '<observed-workspace-id>' --dry-run --json
+  --workspace '<observed-workspace-id>' --dry-run --json
 ```
+
+When neither `--provider` nor `--role` is supplied, `start` infers the
+plugin-owned `lane-manager` role for a Lane and `lane-dev` for a Goal or Task.
+The role RPC applies saved Routing ranks, quota checks, model effort, and
+provider-scoped role defaults. Inspect the dry-run resolution, then run the same
+command without `--dry-run` when authorized. Use `--role <id>` to select another
+plugin role. Use `--provider <provider/model>` only for an intentional exact-model
+override. Combine it with `--role <id>` to retain that role's instructions;
+`--provider` without `--role` uses the manual launch path and adds no role
+guidance.
+Model-specific `--thinking`, `--mode`, `--permission`, and `--feature` options
+require `--provider`; omit them to use the saved role route. `--speed` is only
+available on the manual provider path (pass the feature explicitly with a role
+and provider).
 
 Examples of provider/model/settings are illustrative: use values returned by
 live discovery. The provider-only query lists ready models and permission modes;

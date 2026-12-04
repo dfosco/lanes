@@ -146,6 +146,38 @@ describe("role launches through the backend", () => {
     }
   }, 20_000);
 
+  it("uses provider order and provider-scoped defaults when a built-in role order is empty", async () => {
+    const readPolicy = () => JSON.parse(execFileSync(process.execPath, [cli, "config", "--user", "model_routing_policy"], {
+      cwd: root, encoding: "utf8",
+    }));
+    const savedPolicy = readPolicy();
+    const emptyOrder = {
+      ...savedPolicy,
+      providerOrder: ["claude", "codex"],
+      modelOrder: { ...savedPolicy.modelOrder, dev: [], "lane-dev": [] },
+    };
+    execFileSync(process.execPath, [cli, "config", "--user", "model_routing_policy", JSON.stringify(emptyOrder)], { cwd: root });
+    for (const [provider, model, effort] of [["claude", "claude-haiku-5-5", "medium"], ["codex", "gpt-6.1-sol", "high"]]) {
+      execFileSync(process.execPath, [cli, "config", "--user", "--provider", provider, "lane_dev_model", model], { cwd: root });
+      execFileSync(process.execPath, [cli, "config", "--user", "--provider", provider, "lane_dev_reasoning_effort", effort], { cwd: root });
+    }
+    try {
+      setRoles(builtInRoles());
+      const { paseo } = fakePaseo(root, { usedPct: 10, codexUsedPct: 10 });
+      const result = await roleLaunch(paseo, preferences.schema.parse({}), {
+        root, kind: "dev", roleId: "lane-dev", workPrompt,
+      });
+      expect(result.config).toMatchObject({ provider: "claude/claude-haiku-5-5", thinkingOptionId: "medium" });
+    } finally {
+      execFileSync(process.execPath, [cli, "config", "--user", "model_routing_policy", JSON.stringify(savedPolicy)], { cwd: root });
+      for (const provider of ["claude", "codex"]) {
+        for (const key of ["lane_dev_model", "lane_dev_reasoning_effort"]) {
+          execFileSync(process.execPath, [cli, "config", "--user", "--provider", provider, key, "--unset"], { cwd: root });
+        }
+      }
+    }
+  }, 20_000);
+
   it("keeps custom role effort isolated when the Lane Dev route ranks the same model", async () => {
     const readPolicy = () => JSON.parse(execFileSync(process.execPath, [cli, "config", "--user", "model_routing_policy"], {
       cwd: root, encoding: "utf8",
@@ -401,6 +433,59 @@ describe("CLI role launches", () => {
       role: { id: "fast-implementation", source: "routing", selectedIndex: 0, composition: { marker: "[Lanes role: fast-implementation r1]", delivery: "system_prompt" } },
     });
     expect(plan.prompt).toBe(workPrompt);
+  });
+
+  it("infers Lane Dev for a plain Task start and uses the saved role Routing RPC", async () => {
+    process.env.LANES_HOME = path.join(root, "home");
+    const invokePluginRpc = vi.fn(async (_plugin: string, _method: string, input: { roleId: string; workPrompt: string }) => ({
+      ...resolution,
+      role: { ...resolution.role, id: input.roleId },
+      config: { ...resolution.config, provider: "codex/gpt-6-luna", systemPrompt: "[Lanes role: lane-dev r1] Lane Dev" },
+      prompt: input.workPrompt,
+    }));
+    const plan = await start(cliClient(), { project: root, ref: target, "dry-run": true }, { invokePluginRpc });
+    expect(invokePluginRpc).toHaveBeenCalledWith(pluginManifestId, "clips.agent-roles.resolve", expect.objectContaining({
+      roleId: "lane-dev", projectId: "p1",
+    }));
+    expect(plan).toMatchObject({ role: { id: "lane-dev" }, config: { provider: "codex/gpt-6-luna" } });
+  });
+
+  it("infers Lane Manager for a plain Lane start", async () => {
+    process.env.LANES_HOME = path.join(root, "home");
+    const created = JSON.parse(execFileSync(process.execPath, [cli, "lane", "create", JSON.stringify({ title: "Routing fixture" })], {
+      cwd: root, encoding: "utf8",
+    }));
+    const invokePluginRpc = vi.fn(async (_plugin: string, _method: string, input: { roleId: string; workPrompt: string }) => ({
+      ...resolution,
+      role: { ...resolution.role, id: input.roleId },
+      config: { ...resolution.config, provider: "codex/gpt-6.1-sol", systemPrompt: "[Lanes role: lane-manager r1] Lane Manager" },
+      prompt: input.workPrompt,
+    }));
+    const plan = await start(cliClient(), {
+      project: root, ref: `#${created.lane_id}`, "host-id": "fixture-host", "dry-run": true,
+    }, { invokePluginRpc });
+    expect(invokePluginRpc).toHaveBeenCalledWith(pluginManifestId, "clips.agent-roles.resolve", expect.objectContaining({
+      roleId: "lane-manager", projectId: "p1",
+    }));
+    expect(plan).toMatchObject({ role: { id: "lane-manager" }, config: { provider: "codex/gpt-6.1-sol" } });
+  });
+
+  it("requires an explicit provider before accepting model-specific overrides for inferred roles", async () => {
+    const invokePluginRpc = vi.fn();
+    await expect(start(cliClient(), {
+      project: root, ref: target, thinking: "high", "dry-run": true, features: [],
+    }, { invokePluginRpc })).rejects.toThrow(/model-specific.*require --provider/i);
+    expect(invokePluginRpc).not.toHaveBeenCalled();
+  });
+
+  it("keeps provider-only launches on the manual path without role guidance", async () => {
+    const invokePluginRpc = vi.fn();
+    const plan = await start(cliClient(), {
+      project: root, ref: target, provider: "claude/claude-haiku-5-5", "dry-run": true,
+    }, { invokePluginRpc });
+    expect(invokePluginRpc).not.toHaveBeenCalled();
+    expect(plan).toMatchObject({ config: { provider: "claude/claude-haiku-5-5" } });
+    expect(plan).not.toHaveProperty("role");
   });
 
   it("honors an explicit --plugin-id and passes manual --provider as the override", async () => {

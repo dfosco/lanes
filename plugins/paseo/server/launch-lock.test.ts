@@ -85,7 +85,7 @@ describe("shared record launch lock", () => {
         await expect(start(paseo, { project: repository, ref: "#g001" })).rejects.toThrow("already in progress");
         await expect(startWork(paseo, { agent: "" }, { projectId: "p1", ref: "#g001", mode: "agent" })).rejects.toThrow("already in progress");
       } finally { release(); }
-      await expect(start(paseo, { project: repository, ref: "#g001" })).rejects.toThrow("--provider");
+      await expect(start(paseo, { project: repository, ref: "#g001" })).rejects.toThrow("does not exist");
       // Rejected launches must also release their guard.
       expect(childAttempt(repository, "#g001").status).toBe(0);
       await expect(startWork(paseo, { agent: "" }, { projectId: "p1", ref: "#g001", mode: "agent" })).rejects.toThrow("does not exist");

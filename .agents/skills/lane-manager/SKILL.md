@@ -817,13 +817,21 @@ Use the supported Paseo `update_agent` API (or inspect the installed CLI help
 before using its equivalent), then read the agent back and confirm the exact ID
 and title. Use native metadata to verify identity, assignment, and permission.
 
-Read the applicable manager or dev preference from the Lane's project. Paseo
-launches require a discovered `provider/model` value; match the configured model
-ID against the live ready-provider catalog and use the provider returned by
-that catalog. Do not invent a provider prefix. Resolve effort through the
-provider/model's discovered `--thinking` values. If the requested pair is not
-available, use the general fallback policy above and disclose the exact
-requested and selected values.
+For new Paseo work, prefer the plugin's automatic role route. A plain `start`
+for a Lane infers `lane-manager`; a Goal or Task infers `lane-dev`. With no
+`--provider`, the plugin applies the saved ranked Routing policy, provider
+quota checks, per-entry effort and provider-scoped role defaults. Do not turn a
+saved preference into a manual `--provider` override. Use `--role <id>` only
+when selecting a specific plugin-owned role. Use `--provider <provider/model>`
+when the user chose that exact model or when intentionally making a manual
+override; the plugin still validates the live provider, permission, effort and
+features. `--thinking`, `--mode`, `--permission` and `--feature` require an
+explicit `--provider` because they apply to a particular model. Read the dry-run
+resolution and native launch readback, and report any mismatch with the saved
+route or selected override without changing durable preferences. For a manual
+provider/model override, discover that model's supported `--thinking` values
+before choosing an effort; for manual fallback, use the discovered `--thinking`
+values instead of assuming an effort ID.
 
 Inspect supported host capabilities and existing agents. When the optional
 Lanes Paseo plugin's agent-role registry is installed, a role may supply launch

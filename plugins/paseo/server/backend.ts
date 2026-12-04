@@ -846,14 +846,16 @@ export async function roleLaunch(paseo: Paseo, prefs: Preferences, input: {
   const automaticRoutingKey = input.roleId === "lane-manager" || input.roleId === "lane-dev" ? undefined : input.roleId;
   const policy = await readModelRoutingPolicy(paseo);
   const routes: RoleRoute[] = roleRouteAgents(policy, input.roleId);
+  const roleModelOrder = policy.modelOrder[routingKeyForRole(input.roleId)] ?? [];
   return resolveRoleLaunch({
     paseo, roles, roleId: input.roleId, cwd: input.root, routes,
     handoffThreshold: policy.handoffThreshold,
     warningThresholds: policy.warningThresholds,
-    // The role resolver owns modelOrder selection. An empty role order must reach saved role defaults,
-    // not fall back through the Lane Dev order via the shared launch validator.
+    // The role resolver owns modelOrder selection; the shared validator must not substitute
+    // the Lane Dev order for an empty built-in or custom role order.
     configure: (override, options) => agentConfiguration(
-      paseo, input.root, prefs, override, defaultsRole, input.projectId, false, options?.automaticRoute,
+      paseo, input.root, prefs, override, defaultsRole, input.projectId,
+      automaticRoutingKey === undefined && roleModelOrder.length === 0, options?.automaticRoute,
       options?.automaticRoute ? automaticRoutingKey : undefined,
     ),
     workPrompt: input.workPrompt,

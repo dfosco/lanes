@@ -20,7 +20,7 @@ const help = `Lanes Paseo CLI
 
 Usage:
   node plugins/paseo/cli.js options --project <path> [--provider <provider[/model]>]
-  node plugins/paseo/cli.js start --project <path> --ref <lanes-ref> --provider <provider/model> [options]
+  node plugins/paseo/cli.js start --project <path> --ref <lanes-ref> [--provider <provider/model> | --role <id>] [options]
   node plugins/paseo/cli.js resources --manager <agent-id> [--action status|reserve|report|release] [--watch]
   node plugins/paseo/cli.js handoff --manager <agent-id> --agent <dev-id> --context-file <path> [--reason completed|resource_warning|resource_critical|reassignment]
   node plugins/paseo/cli.js fold --manager <agent-id> --agent <dev-id> [--handoff-id <uuid>]
@@ -44,7 +44,10 @@ Options:
   --workspace <id>             Add the agent to an existing workspace
   --base <branch>              Base branch for a new worktree; defaults to current branch
   --host-id <observed-id>       Required for Lane manager starts; same host ID shown by the app
-  --role <id>                  Launch with a plugin-owned role (Routing model order)
+  --role <id>                  Select a plugin-owned role; inferred from Lane/Goal/Task by default
+  --provider <provider/model>  Explicit model override; omit to use saved role Routing
+  --thinking/--mode/--permission/--feature
+                                Require --provider when setting model-specific overrides
   --plugin-id <id>             Plugin ID for role RPCs (default: this checkout's paseo-plugin.json; or LANES_PAESO_PLUGIN_ID)
   --title <text>               Agent title
   --url <ws-url>               Paseo daemon WebSocket URL (default ws://127.0.0.1:6767/ws)
@@ -158,7 +161,7 @@ function speedValue(feature, requested) {
 
 function parseFeatureValues(values) {
   const out = {};
-  for (const value of values) {
+  for (const value of values ?? []) {
     const splitAt = value.indexOf("=");
     if (splitAt <= 0) fail(`Invalid --feature ${value}. Use --feature id=value.`);
     const id = value.slice(0, splitAt);
@@ -317,7 +320,7 @@ async function manualLaunch(client, root, options, target, agent) {
     ...(options.thinking ? { thinkingOptionId: options.thinking } : {}),
   });
   const features = featuresResult.features ?? [];
-  if ((options.speed || options.features.length) && featuresResult.error) {
+  if ((options.speed || options.features?.length) && featuresResult.error) {
     fail(`Paseo could not discover provider features: ${featuresResult.error}`);
   }
   const featureValues = parseFeatureValues(options.features);
@@ -369,12 +372,15 @@ async function startUnlocked(client, options, driver) {
   const ref = options.ref;
   const agent = options.provider;
   if (!ref) fail("start requires --ref <lanes-ref>.");
-  if (!options.role && !agent?.includes("/")) fail("start requires an exact --provider <provider/model> value, or --role <id>.");
-  if (options.role && options.speed) fail("--speed is not supported with --role; pass the provider feature with --feature id=value.");
-
   const board = readBoard(root);
   const target = findTarget(board, ref);
   if (!target) fail(`Lanes reference ${ref} does not exist in ${root}.`);
+  const role = options.role ?? (!agent ? (target.kind === "lane" ? "lane-manager" : "lane-dev") : undefined);
+  if (!role && !agent?.includes("/")) fail("start requires an exact --provider <provider/model> value, or a plugin-owned role.");
+  if (role && options.speed) fail("--speed is not supported with --role; pass the provider feature with --feature id=value.");
+  if (role && !agent && (options.thinking || options.mode || options.permission || options.features?.length)) {
+    fail("Model-specific --thinking, --mode, --permission and --feature options require --provider when using a role. Omit them to use the saved role Routing policy.");
+  }
   if (["closed", "not_planned", "duplicate"].includes(target.status)) {
     fail(`${ref} is ${target.status}; reopen it in Lanes before starting an agent.`);
   }
@@ -383,11 +389,11 @@ async function startUnlocked(client, options, driver) {
     assertUnclaimed(managerClaim);
     if (!options["host-id"]?.trim()) fail("Lane manager starts require --host-id <observed-host-id>, including --dry-run. Use the same observed Paseo host ID as the app, never a URL or hostname guess.");
   }
-  const manual = options.role ? null : await manualLaunch(client, root, options, target, agent);
+  const manual = role ? null : await manualLaunch(client, root, options, target, agent);
   const projectIds = await clipsProjectIds(client, root);
   const { config, prompt, roleResolution } = manual
     ? { ...manual, roleResolution: null }
-    : await roleLaunch(driver, root, projectIds[0], target, agent, options);
+    : await roleLaunch(driver, root, projectIds[0], target, agent, { ...options, role });
   const [workspaces, agents] = await Promise.all([allWorkspaces(client), allAgents(client)]);
   let workspace;
   if (options.workspace) {
