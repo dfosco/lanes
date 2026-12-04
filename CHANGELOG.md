@@ -1,5 +1,12 @@
 # Lanes
 
+## 3.0.1
+
+- Resolve the Paseo CLI from desktop daemon environments with a reduced `PATH`.
+- Allow planner replacement when the previous planner has been archived.
+- Keep session creation available when automatic planner guidance is missing.
+- Wait for npm to expose a newly published release before verifying it.
+
 ## 3.0.0
 
 ### Breaking configuration changes
