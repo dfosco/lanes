@@ -807,6 +807,16 @@ The Paseo Lane Manager path uses **top-level** workspace dev agents. Do not call
 manager alternative: those create children, even in a different workspace.
 Only dev owners may choose sub-agents for their own Paseo execution.
 
+At a Task start, handoff, or reassignment, keep the Paseo titles for the current
+work: update the Lane Manager's own title while preserving its existing emoji,
+and name each relevant worker for its current bounded Task. At a completed-Task
+handoff, give a worker a concise completed-outcome title before folding when
+useful. Target only a verified native Paseo session ID; read its status and
+workspace to confirm it belongs to this repository before changing its name.
+Use the supported Paseo `update_agent` API (or inspect the installed CLI help
+before using its equivalent), then read the agent back and confirm the exact ID
+and title. Use native metadata to verify identity, assignment, and permission.
+
 Read the applicable manager or dev preference from the Lane's project. Paseo
 launches require a discovered `provider/model` value; match the configured model
 ID against the live ready-provider catalog and use the provider returned by
