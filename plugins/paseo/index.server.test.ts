@@ -89,7 +89,7 @@ describe("server creation role integration", () => {
         list: async () => ({ entries: [{ id: "ws1", workspaceDirectory: workspaceRoot }], pageInfo: { hasMore: false } }),
       },
     };
-    return { before: before.get("agent.create")!, order, paseo, handlers, root: workspaceRoot };
+    return { before: before.get("agent.create")!, order, paseo, handlers, root: workspaceRoot, options };
   }
 
   it("registers role settings before the direct creation hook and composes actual manager skill content", async () => {
@@ -126,14 +126,24 @@ describe("server creation role integration", () => {
     expect(result).toBeUndefined();
   });
 
-  it("fails visibly and rolls back the claim when role settings or a required skill are unavailable", async () => {
+  it("fails open and rolls back the claim when automatic role settings or a required skill are unavailable", async () => {
     const invalid = await harness({ invalidRoles: true });
-    await expect(invalid.before({ request: { config: { cwd: invalid.root, title: "Ship it" } } }, { paseo: invalid.paseo }))
-      .rejects.toThrow(/role settings are invalid: broken role settings/);
+    expect(await invalid.before({ request: { config: { cwd: invalid.root, title: "Ship it" } } }, { paseo: invalid.paseo })).toBeUndefined();
 
     const missingSkill = await harness({ missingRoleSkill: true });
-    await expect(missingSkill.before({ request: { config: { cwd: missingSkill.root, title: "Ship it" } } }, { paseo: missingSkill.paseo }))
-      .rejects.toThrow(/Required skill lane-manager-required-skill-not-installed could not be resolved/);
+    const request = { config: { cwd: missingSkill.root, title: "Ship it", provider: "openai/gpt-6-luna", systemPrompt: "CALLER SYSTEM" } };
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    expect(await missingSkill.before({ request }, { paseo: missingSkill.paseo })).toBeUndefined();
+    expect(request.config).toEqual({ cwd: missingSkill.root, title: "Ship it", provider: "openai/gpt-6-luna", systemPrompt: "CALLER SYSTEM" });
+    const status = await missingSkill.handlers.get("clips.lane-environment.status")!({ workspaceId: "ws1" }, { paseo: missingSkill.paseo });
+    expect(status.workspace.pendingManager).toBeNull();
+    expect(warning).toHaveBeenCalledWith(expect.stringContaining("Lanes manager election skipped"));
+
+    missingSkill.options.missingRoleSkill = false;
+    const retried = await missingSkill.before({ request }, { paseo: missingSkill.paseo });
+    expect(retried).toMatchObject({ config: { title: "🧭 Ship it", provider: "openai/gpt-6-luna" } });
+    expect((retried as typeof request).config.systemPrompt).toContain("CALLER SYSTEM");
+    expect((await missingSkill.handlers.get("clips.lane-environment.status")!({ workspaceId: "ws1" }, { paseo: missingSkill.paseo })).workspace.pendingManager).not.toBeNull();
   });
 
   it("leaves direct creation in manual mode when manager election is disabled or settings are invalid", async () => {
@@ -147,10 +157,9 @@ describe("server creation role integration", () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("Lanes manager election skipped"));
   });
 
-  it("does not leave a pending manager claim when creation preparation fails", async () => {
+  it("clears the pending manager claim when automatic creation preparation fails", async () => {
     const setup = await harness({ invalidRoles: true });
-    await expect(setup.before({ request: { config: { cwd: setup.root, title: "Ship it" } } }, { paseo: setup.paseo }))
-      .rejects.toThrow(/broken role settings/);
+    expect(await setup.before({ request: { config: { cwd: setup.root, title: "Ship it" } } }, { paseo: setup.paseo })).toBeUndefined();
     const status = await setup.handlers.get("clips.lane-environment.status")!({ workspaceId: "ws1" }, { paseo: setup.paseo });
     expect(status.workspace.pendingManager).toBeNull();
   });

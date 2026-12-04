@@ -369,9 +369,10 @@ export function createLaneEnvironment(dependencies: LaneEnvironmentDependencies)
         } catch (rollbackError) {
           warn(`[paseo] Lanes manager claim rollback failed: ${String(rollbackError)}`);
         }
-        // Required role configuration/skills are not optional: fail the create visibly instead of
-        // silently producing a manager session with incomplete instructions.
-        throw error;
+        // Automatic election is advisory. If role guidance is unavailable, preserve the caller's
+        // request and let Paseo create a normal session; explicit role launches validate earlier.
+        warn(`[paseo] Lanes manager election skipped: ${String(error)}`);
+        return undefined;
       }
     },
 
