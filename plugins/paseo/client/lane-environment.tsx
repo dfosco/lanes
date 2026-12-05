@@ -30,6 +30,20 @@ function Toggle({ label, hint, value, onValueChange, theme, disabled }: {
   </View>;
 }
 
+function PanelButton({ label, onPress, theme, disabled }: {
+  label: string; onPress: () => void; theme: Theme; disabled?: boolean;
+}) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label}
+    accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+    style={{ alignSelf: "flex-start", minHeight: 34, justifyContent: "center", paddingHorizontal: 11, paddingVertical: 6,
+      borderWidth: 1, borderColor: theme.colors.border, borderRadius: 7, opacity: disabled ? 0.5 : 1 }}>
+    <Text style={{ color: theme.colors.foreground, fontSize: 12, fontWeight: "500" }}>{label}</Text>
+  </Pressable>;
+}
+
+const panelStyle = (theme: Theme) => ({ gap: 8, padding: 12, borderWidth: 1, borderColor: theme.colors.border,
+  borderRadius: 8, backgroundColor: theme.colors.surface1, minWidth: 0 });
+
 function EnvironmentPreferences({ theme, hostId }: { theme: Theme; hostId: string }) {
   const settings = useSettings(laneEnvironmentPreferences);
   const [draft, setDraft] = useState<SettingsDraft | null>(null);
@@ -221,86 +235,114 @@ export function LaneWorkspaceControls({ theme, hostId, workspaceId, agentId, com
     </View>;
   }
 
+  const activationStatus = status.data?.workspace.enabledSource === "default"
+    ? `${status.data.workspace.enabled ? "On" : "Off"} · New-workspace default`
+    : `${status.data?.workspace.enabled ? "On" : "Off"} · Workspace override`;
+  const managerStatus = currentManager
+    ? `${currentManager.title || currentManager.id} · ${currentManager.status}`
+    : status.data?.workspace.managerId
+      ? `Session ${status.data.workspace.managerId} is not in this host’s live list`
+      : "No Lane Manager assigned";
+  const promotionDisabled = !status.data?.workspace.enabled || !selectedAgent || runtime.isError || assign.isPending ||
+    status.data.workspace.managerId === (agentId ?? selectedAgentId);
   return <SettingsSection title="Lanes workspace">
     <SettingsCard>
-      <Text style={{ color: theme.colors.foreground, fontSize: 14, fontWeight: "700" }}>Workspace Lanes mode</Text>
-      <Text style={{ color: theme.colors.foregroundMuted, fontSize: 12 }}>Workspace {workspaceId} · host {hostId}</Text>
-      {isLoading ? <ActivityIndicator color={theme.colors.foregroundMuted} /> : null}
-      {status.isError ? <Text accessibilityRole="alert" style={{ color: theme.colors.statusDanger }}>Workspace status unavailable: {message(status.error)}</Text> : null}
-      {runtime.isError ? <Text accessibilityRole="alert" style={{ color: theme.colors.statusDanger }}>
-        Same-host agents unavailable: {message(runtime.error)}. Manager assignment is disabled.
-      </Text> : null}
-      {settings.status === "error" || settings.status === "invalid" ? <Text accessibilityRole="alert" style={{ color: theme.colors.statusDanger }}>
-        Host settings unavailable: {settings.error}
-      </Text> : null}
-      <Toggle label="Enable Lanes in this workspace" hint={status.data?.workspace.enabledSource === "default"
-        ? "Currently enabled by the new-workspace default. You can add an explicit workspace override." : "This override applies only to this workspace."}
-        value={workspaceEnabled} theme={theme} disabled={settings.status !== "ready" || settings.saving}
-        onValueChange={(enabled) => void saveWorkspaceEnabled(enabled)} />
-      {environmentSettings && Boolean(environmentSettings.workspaces[workspaceId]) ? <View style={{ gap: 2 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Remove workspace override"
-          onPress={() => void unsetOverride()} style={{ alignSelf: "flex-start", paddingVertical: 5 }}>
-          <Text style={{ color: theme.colors.accent, fontSize: 12 }}>Remove workspace override</Text>
-        </Pressable>
-        <Text style={{ color: theme.colors.foregroundMuted, fontSize: 11 }}>
-          Removing the override restores this workspace’s recorded activation state; new-workspace defaults do not adopt existing workspaces.
-        </Text>
-      </View> : null}
-      {status.data ? <Text style={{ color: theme.colors.foregroundMuted, fontSize: 12 }}>
-        Activation: {status.data.workspace.enabled ? "On" : "Off"} · {status.data.workspace.enabledSource}
-        {currentManager ? ` · Manager: ${currentManager.title || currentManager.id} (${currentManager.status})`
-          : status.data.workspace.managerId ? ` · Manager session ${status.data.workspace.managerId} is not in the current host’s live list`
-            : " · No manager assigned"}
-      </Text> : null}
-      {!agentId ? <SettingsSelect label="Agent in this workspace" value={selectedAgentId} options={[
-        { value: "", label: workspaceAgents.length ? "Choose an agent" : "No agents in this workspace" },
-        ...workspaceAgents.map((agent) => ({ value: agent.id, label: `${agent.title || "Untitled agent"} · ${agent.status}` })),
-      ]} onValueChange={setSelectedAgentId} /> : <Text style={{ color: theme.colors.foregroundMuted, fontSize: 12 }}>
-        Current session: {selectedAgent?.title || agentId}. A running session’s role guidance cannot be changed in place; choose a role when launching a session.
-      </Text>}
-      <SettingsAction label="Workspace manager" actionLabel={assign.isPending ? "Assigning…" : agentId ? "Make this agent Lane Manager" : "Make selected agent Lane Manager"}
-        hint="Promotes the chosen session for this workspace. The verified public Paseo title update is reported below."
-        disabled={!status.data?.workspace.enabled || !selectedAgent || runtime.isError || assign.isPending ||
-          status.data.workspace.managerId === (agentId ?? selectedAgentId)}
-        onPress={() => { setOperationError(null); assign.mutate(agentId ?? selectedAgentId); }} />
-      {assignmentFeedback ? <View style={{ gap: 4 }}>
-        <Text style={{ color: assignmentFeedback.assignmentApplied ? theme.colors.statusSuccess : theme.colors.statusWarning, fontSize: 12 }}>
-          {assignmentFeedback.assignmentApplied ? "Manager assignment saved." : "Manager assignment was not saved."}
-        </Text>
-        <Text style={{ color: theme.colors.foregroundMuted, fontSize: 12 }}>Lane Manager title: {assignmentFeedback.titleApplied === true ? "applied and verified" : assignmentFeedback.titleApplied === false ? "not applied" : "not confirmed"} · {assignmentFeedback.advisoryTitle}</Text>
-        {assignmentFeedback.titleError ? <Text style={{ color: theme.colors.statusWarning, fontSize: 12 }}>{assignmentFeedback.titleError}</Text> : null}
-        {assignmentFeedback.formerManagerTitleApplied !== null ? <Text style={{ color: assignmentFeedback.formerManagerTitleApplied ? theme.colors.foregroundMuted : theme.colors.statusWarning, fontSize: 12 }}>
-          Former manager title: {assignmentFeedback.formerManagerTitleApplied ? "applied and verified" : "not applied or confirmed"} · {assignmentFeedback.formerManagerAdvisoryTitle}
+      <View style={{ gap: 12, padding: 12, minWidth: 0 }}>
+        {isLoading ? <Text style={{ color: theme.colors.foregroundMuted, fontSize: 12 }}>Loading workspace data…</Text> : null}
+        {status.isError ? <Text accessibilityRole="alert" style={{ color: theme.colors.statusDanger }}>Workspace status unavailable: {message(status.error)}</Text> : null}
+        {runtime.isError ? <Text accessibilityRole="alert" style={{ color: theme.colors.statusDanger }}>
+          Same-host agents unavailable: {message(runtime.error)}. Manager assignment is disabled.
         </Text> : null}
-        {assignmentFeedback.formerManagerTitleError ? <Text style={{ color: theme.colors.statusWarning, fontSize: 12 }}>{assignmentFeedback.formerManagerTitleError}</Text> : null}
-        {assignmentFeedback.assignmentError ? <Text style={{ color: theme.colors.statusDanger, fontSize: 12 }}>{assignmentFeedback.assignmentError}</Text> : null}
-        {assignmentFeedback.guidanceError ? <Text accessibilityRole="alert" style={{ color: theme.colors.statusWarning, fontSize: 12 }}>{assignmentFeedback.guidanceError}</Text> : null}
-      </View> : null}
-      {currentManager && currentManager.status === "idle" && status.data?.workspace.managerId ? <View style={{ gap: 7 }}>
-        <Text style={{ color: theme.colors.foreground, fontSize: 13, fontWeight: "600" }}>Continue from a checkpoint</Text>
-        <Text style={{ color: theme.colors.foregroundMuted, fontSize: 12, lineHeight: 17 }}>
-          Starts a new session in this workspace. It is not a transcript fork and uses the current manager’s provider/model.
-        </Text>
-        <TextInput accessibilityLabel="Manager continuation checkpoint" multiline value={checkpoint} onChangeText={setCheckpoint}
-          placeholder="Paste the acknowledged handoff checkpoint" placeholderTextColor={theme.colors.foregroundMuted}
-          style={{ ...inputStyle(theme), minHeight: 75, textAlignVertical: "top" }} />
-        <SettingsAction label="Manager continuation" actionLabel={continuation.isPending ? "Continuing…" : "Start new manager session"}
-          disabled={!workspaceEnabled || !checkpoint.trim() || continuation.isPending || assign.isPending}
-          onPress={() => { setOperationError(null); continuation.mutate(); }} />
-      </View> : null}
-      {continuationFeedback ? <View style={{ gap: 4 }}>
-        <Text style={{ color: theme.colors.foreground, fontSize: 12 }}>New manager session: {continuationFeedback.newAgentId}</Text>
-        <Text style={{ color: continuationFeedback.titleApplied === true ? theme.colors.foregroundMuted : theme.colors.statusWarning, fontSize: 12 }}>
-          Former-manager title: {continuationFeedback.titleApplied === true ? "applied and verified" : continuationFeedback.titleApplied === false ? "not applied" : "not confirmed"} · {continuationFeedback.advisoryTitle}
-        </Text>
-        {continuationFeedback.titleError ? <Text style={{ color: theme.colors.statusWarning, fontSize: 12 }}>{continuationFeedback.titleError}</Text> : null}
-        {continuationFeedback.limitations.map((limitation, index) => <Text key={index} style={{ color: theme.colors.foregroundMuted, fontSize: 12 }}>{limitation}</Text>)}
-        {continuationFeedback.demotionNotice === "failed" ? <Text style={{ color: theme.colors.statusWarning, fontSize: 12 }}>The previous manager could not be notified to stop writing.</Text> : null}
-      </View> : null}
-      {operationError ? <Text accessibilityRole="alert" style={{ color: theme.colors.statusDanger, fontSize: 12 }}>{operationError}</Text> : null}
-      <SettingsAction label="Refresh workspace state" actionLabel="Refresh status" onPress={() => {
-        void status.refetch(); void runtime.refetch();
-      }} />
+        {settings.status === "error" || settings.status === "invalid" ? <Text accessibilityRole="alert" style={{ color: theme.colors.statusDanger }}>
+          Host settings unavailable: {settings.error}
+        </Text> : null}
+
+        <View style={panelStyle(theme)}>
+          <Text style={{ color: theme.colors.foreground, fontSize: 12, fontWeight: "700" }}>Workspace status and activation</Text>
+          {status.data ? <View style={{ gap: 5, minWidth: 0 }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 5 }}>
+              <Text style={{ color: theme.colors.foregroundMuted, fontSize: 12 }}>Activation</Text>
+              <Text numberOfLines={2} style={{ color: theme.colors.foreground, fontSize: 12, flexShrink: 1, minWidth: 0 }}>{activationStatus}</Text>
+            </View>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 5, minWidth: 0 }}>
+              <Text style={{ color: theme.colors.foregroundMuted, fontSize: 12 }}>Lane Manager</Text>
+              <Text numberOfLines={2} style={{ color: theme.colors.foreground, fontSize: 12, flexShrink: 1, minWidth: 0 }}>{managerStatus}</Text>
+            </View>
+          </View> : null}
+          <Toggle label="Enable Lanes in this workspace" hint={status.data?.workspace.enabledSource === "default"
+            ? "Uses the new-workspace default. Switch to set a workspace-only override." : "Applies only to this workspace."}
+            value={workspaceEnabled} theme={theme} disabled={settings.status !== "ready" || settings.saving}
+            onValueChange={(enabled) => void saveWorkspaceEnabled(enabled)} />
+          {environmentSettings && Boolean(environmentSettings.workspaces[workspaceId]) ? <View style={{ gap: 3 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Remove workspace override"
+              onPress={() => void unsetOverride()} style={{ alignSelf: "flex-start", paddingVertical: 4 }}>
+              <Text style={{ color: theme.colors.accent, fontSize: 12 }}>Remove workspace override</Text>
+            </Pressable>
+            <Text style={{ color: theme.colors.foregroundMuted, fontSize: 11, lineHeight: 15 }}>
+              Removing the override restores this workspace’s recorded activation state; new-workspace defaults do not adopt existing workspaces.
+            </Text>
+          </View> : null}
+        </View>
+
+        <View style={panelStyle(theme)}>
+          <Text style={{ color: theme.colors.foreground, fontSize: 12, fontWeight: "700" }}>Choose and promote</Text>
+          {!agentId ? <SettingsSelect label="Agent" value={selectedAgentId} options={[
+            { value: "", label: workspaceAgents.length ? "Choose an agent" : "No agents in this workspace" },
+            ...workspaceAgents.map((agent) => ({ value: agent.id, label: `${agent.title || "Untitled agent"} · ${agent.status}` })),
+          ]} onValueChange={setSelectedAgentId} /> : <View style={{ gap: 7, minWidth: 0 }}>
+            <Text numberOfLines={2} style={{ color: theme.colors.foreground, fontSize: 12, flexShrink: 1, minWidth: 0 }}>
+              {selectedAgent?.title || agentId}
+            </Text>
+            <Text style={{ color: theme.colors.foregroundMuted, fontSize: 11, lineHeight: 15 }}>
+              A running session’s role guidance cannot be changed in place. Choose a role when launching a session.
+            </Text>
+          </View>}
+          <Text style={{ color: theme.colors.foregroundMuted, fontSize: 11, lineHeight: 15 }}>
+            Promotes this session. Paseo title updates are reported below.
+          </Text>
+          <PanelButton label={assign.isPending ? "Assigning…" : agentId ? "Make this agent Lane Manager" : "Make selected agent Lane Manager"}
+            theme={theme} disabled={promotionDisabled}
+            onPress={() => { setOperationError(null); assign.mutate(agentId ?? selectedAgentId); }} />
+        </View>
+        {assignmentFeedback ? <View style={{ gap: 4 }}>
+          <Text style={{ color: assignmentFeedback.assignmentApplied ? theme.colors.statusSuccess : theme.colors.statusWarning, fontSize: 12 }}>
+            {assignmentFeedback.assignmentApplied ? "Manager assignment saved." : "Manager assignment was not saved."}
+          </Text>
+          <Text style={{ color: theme.colors.foregroundMuted, fontSize: 12 }}>
+            Lane Manager title: {assignmentFeedback.titleApplied === true ? "applied and verified" : assignmentFeedback.titleApplied === false ? "not applied" : "not confirmed"} · {assignmentFeedback.advisoryTitle}
+          </Text>
+          {assignmentFeedback.titleError ? <Text style={{ color: theme.colors.statusWarning, fontSize: 12 }}>{assignmentFeedback.titleError}</Text> : null}
+          {assignmentFeedback.formerManagerTitleApplied !== null ? <Text style={{ color: assignmentFeedback.formerManagerTitleApplied ? theme.colors.foregroundMuted : theme.colors.statusWarning, fontSize: 12 }}>
+            Former manager title: {assignmentFeedback.formerManagerTitleApplied ? "applied and verified" : "not applied or confirmed"} · {assignmentFeedback.formerManagerAdvisoryTitle}
+          </Text> : null}
+          {assignmentFeedback.formerManagerTitleError ? <Text style={{ color: theme.colors.statusWarning, fontSize: 12 }}>{assignmentFeedback.formerManagerTitleError}</Text> : null}
+          {assignmentFeedback.assignmentError ? <Text style={{ color: theme.colors.statusDanger, fontSize: 12 }}>{assignmentFeedback.assignmentError}</Text> : null}
+          {assignmentFeedback.guidanceError ? <Text accessibilityRole="alert" style={{ color: theme.colors.statusWarning, fontSize: 12 }}>{assignmentFeedback.guidanceError}</Text> : null}
+        </View> : null}
+        {currentManager && currentManager.status === "idle" && status.data?.workspace.managerId ? <View style={panelStyle(theme)}>
+          <Text style={{ color: theme.colors.foreground, fontSize: 12, fontWeight: "700" }}>Continue from a checkpoint</Text>
+          <Text style={{ color: theme.colors.foregroundMuted, fontSize: 12, lineHeight: 17 }}>
+            Starts a new session with this checkpoint. The current manager’s transcript is not copied.
+          </Text>
+          <TextInput accessibilityLabel="Manager continuation checkpoint" multiline value={checkpoint} onChangeText={setCheckpoint}
+            placeholder="Paste the acknowledged handoff checkpoint" placeholderTextColor={theme.colors.foregroundMuted}
+            style={{ ...inputStyle(theme), minHeight: 75, textAlignVertical: "top" }} />
+          <PanelButton label={continuation.isPending ? "Continuing…" : "Start new manager session"} theme={theme}
+            disabled={!workspaceEnabled || !checkpoint.trim() || continuation.isPending || assign.isPending}
+            onPress={() => { setOperationError(null); continuation.mutate(); }} />
+        </View> : null}
+        {continuationFeedback ? <View style={{ gap: 4 }}>
+          <Text style={{ color: theme.colors.foreground, fontSize: 12 }}>New manager session: {continuationFeedback.newAgentId}</Text>
+          <Text style={{ color: continuationFeedback.titleApplied === true ? theme.colors.foregroundMuted : theme.colors.statusWarning, fontSize: 12 }}>
+            Former-manager title: {continuationFeedback.titleApplied === true ? "applied and verified" : continuationFeedback.titleApplied === false ? "not applied" : "not confirmed"} · {continuationFeedback.advisoryTitle}
+          </Text>
+          {continuationFeedback.titleError ? <Text style={{ color: theme.colors.statusWarning, fontSize: 12 }}>{continuationFeedback.titleError}</Text> : null}
+          {continuationFeedback.limitations.map((limitation, index) => <Text key={index} style={{ color: theme.colors.foregroundMuted, fontSize: 12 }}>{limitation}</Text>)}
+          {continuationFeedback.demotionNotice === "failed" ? <Text style={{ color: theme.colors.statusWarning, fontSize: 12 }}>The previous manager could not be notified to stop writing.</Text> : null}
+        </View> : null}
+        {operationError ? <Text accessibilityRole="alert" style={{ color: theme.colors.statusDanger, fontSize: 12 }}>{operationError}</Text> : null}
+        <PanelButton label="Refresh status" theme={theme} onPress={() => { void status.refetch(); void runtime.refetch(); }} />
+      </View>
     </SettingsCard>
   </SettingsSection>;
 }
