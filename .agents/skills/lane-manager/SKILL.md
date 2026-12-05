@@ -377,9 +377,13 @@ do not establish that changed scope has been recorded.
    write boundaries, chosen mode, authority, budget and return conditions.
    Explicitly assign task-level `context:ask` (when available), repository
    investigation, diagnosis, implementation and substantive verification to
-   the worker, even if its Lane Dev skill is not loaded. The worker discovers
-   its supported invocation or uses ordinary repo investigation
-   when unavailable, and escalates genuine scope or interface decisions.
+   the worker. It discovers its supported invocation or uses ordinary repo
+   investigation when unavailable, and escalates genuine scope or interface
+   decisions. Task retrieval, including any optional repo-local SigMap query,
+   belongs to that worker in its workspace; do not install tools or hooks to
+   dispatch a Task. Every native dev launch config must include the resolved
+   `lane-dev` skill body (using the trusted bundled fallback from worker
+   resolution when needed), separate from the work prompt.
    On amendments, send the delta and updated canonical refs/revisions; do not
    rely on a worker to infer changes from a title. Inline execution uses the
    same recorded contract without inventing a worker.

@@ -91,6 +91,15 @@ invocation. Otherwise continue with ordinary repository
 sources and tools. Return material findings and escalate genuine decisions that
 change agreed scope or interfaces to the manager.
 
+When this repository already provides SigMap, use its project-pinned/local
+command or wrapper from this worker's workspace for a focused question tied to
+the Task. Check `sigmap status` or `sigmap doctor --json` when index freshness
+matters; inspect retrieved paths and claims against live source, then use
+`rg`/direct reads for gaps or disagreement. SigMap is optional: if absent,
+unusable, or stale without a safe repo-local refresh, continue with ordinary
+source search. Do not install or fetch a CLI, bootstrap config, regenerate
+generated context, or add MCP, watcher, or Git hooks just to do a Task.
+
 Keep the model small: a Lane is the strategic frame across related goals; the
 goal holds one engineering outcome, plan, and architectural decisions; each task
 is an atomic change request before execution and its change record afterward;
