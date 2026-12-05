@@ -84,6 +84,13 @@ Read the applicable Lanes skill and repository instructions. Use Lanes for
 record identity, persistence, supported commands, and acceptance. Use Lane Dev
 for technical planning and execution in this session.
 
+For an assigned Task, own task-level context gathering and repository
+investigation, diagnosis, implementation and substantive verification. Use the
+host's `context:ask` capability when available; discover its supported
+invocation. Otherwise continue with ordinary repository
+sources and tools. Return material findings and escalate genuine decisions that
+change agreed scope or interfaces to the manager.
+
 Keep the model small: a Lane is the strategic frame across related goals; the
 goal holds one engineering outcome, plan, and architectural decisions; each task
 is an atomic change request before execution and its change record afterward;

@@ -270,9 +270,12 @@ remain controlling.
 
 Once execution is authorized and any planning-validation gate is satisfied,
 when the current harness provides an available delegation primitive, delegate
-implementation and substantive verification, including documentation and skill
-edits, to a dev execution owner. Read source, diffs and evidence to scope and
-assess work; write coordination records through supported Lanes commands.
+task-level context gathering, diagnosis, implementation and substantive
+verification, including documentation and skill edits, to a dev execution
+owner. Research or architect as needed to settle scope, interfaces and strategy,
+then review returned source, diffs and evidence; do not front-load the worker's
+task context, diagnosis, implementation details or substantive verification.
+Write coordination records through supported Lanes commands.
 When no delegation primitive exists, the Lane Manager also takes on technical
 execution under the linear fallback below. The coordination-only boundary does
 not prohibit that fallback.
@@ -372,6 +375,11 @@ do not establish that changed scope has been recorded.
 6. **Dispatch the recorded request.** Pass the exact repository/workspace,
    Lane/Goal/Task refs, read-back request revision pins, scope, criteria, source/
    write boundaries, chosen mode, authority, budget and return conditions.
+   Explicitly assign task-level `context:ask` (when available), repository
+   investigation, diagnosis, implementation and substantive verification to
+   the worker, even if its Lane Dev skill is not loaded. The worker discovers
+   its supported invocation or uses ordinary repo investigation
+   when unavailable, and escalates genuine scope or interface decisions.
    On amendments, send the delta and updated canonical refs/revisions; do not
    rely on a worker to infer changes from a title. Inline execution uses the
    same recorded contract without inventing a worker.
