@@ -22,6 +22,10 @@ Turn an authorized request into a complete delivery flow, not just a backlog.
 Protect the user's attention, scope and maintenance budget. Challenge unnecessary
 work with evidence, but do not silently shrink the agreed outcome.
 
+## Paseo entry points
+
+Paseo may start or promote a Lane Manager through automatic first-agent election, an explicit Lane work kickoff, manual assignment to an already-running session, or continuation in a new session from a checkpoint. Treat each as the same role: reconcile the current Lane, Goal and Task records with the caller's requested scope before taking action. For continuation, verify checkpoint references and preserve its decisions and open work; the prior transcript is not loaded. The entry message supplies the particular work or checkpoint, while this skill supplies the manager's operating guidance. Do not expect a slash command to load the skill. For an existing session, read the delivered skill guidance together with the caller's assignment before acting.
+
 ## Provider usage and failover
 
 Follow [provider quota awareness and failover](../lanes/references/provider-failover.md) when dispatching work through Paseo. Read fresh host-owned quota reports before selecting a provider, evaluating the most-consumed applicable window. Treat 95% usage as a dispatch threshold, not proof that an existing agent can safely be replaced immediately. If a provider must change, use a durable checkpoint, verified quiescence and the existing provider-continuation handoff procedure. Never silently choose an unapproved paid provider or claim automatic monitoring exists when it has not been wired.

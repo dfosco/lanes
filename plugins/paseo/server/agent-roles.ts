@@ -3,7 +3,7 @@ import {
   AgentRoleError, composeRoleSystemPrompt, responsibilityType, roleMarker,
   type AgentRoleDefinition, type ResolvedSkillContent, type RoleAttempt, type RoleResolution,
 } from "../shared/agent-roles";
-import { defaultSkillRoots, resolveSkills, type SkillRoot } from "./agent-skills";
+import { defaultSkillRoots, resolveRoleSkills, type SkillRoot } from "./agent-skills";
 
 type Paseo = PluginHandlerContext["paseo"];
 
@@ -74,6 +74,10 @@ export type ResolveDeps = {
   workPrompt?: string;
   /** Skill roots to search, in precedence order. Defaults to this workspace and the user's ~/.agents/skills. */
   skillRoots?: readonly SkillRoot[];
+  /** Lazily discover the installed plugin's canonical skills checkout, used only for a missing lane-manager skill. */
+  canonicalLaneManagerRoot?: () => Promise<string>;
+  /** Additional skill requirements imposed by the launch context (for example any Lane manager). */
+  requiredSkills?: readonly string[];
   /** Caller-supplied creation systemPrompt, preserved and composed with (never replaced by) role guidance. */
   systemPrompt?: string;
   /** Explicit user-selected options. They always win over routing; the role still contributes guidance. */
@@ -84,7 +88,10 @@ export async function resolveRoleLaunch(deps: ResolveDeps): Promise<RoleResoluti
   const role = deps.roles.find((item) => item.id === deps.roleId);
   if (!role) throw new AgentRoleError("not_found", `Role ${deps.roleId} does not exist.`);
   // Skill content is resolved before any launch decision, so a missing required skill fails every role launch.
-  const skills: ResolvedSkillContent[] = resolveSkills(role.skills, deps.skillRoots ?? defaultSkillRoots(deps.cwd));
+  const skillRefs = [...new Set([...role.skills, ...(role.id === "lane-manager" ? ["lane-manager"] : []), ...(deps.requiredSkills ?? [])])];
+  const skills: ResolvedSkillContent[] = await resolveRoleSkills(
+    skillRefs, deps.skillRoots ?? defaultSkillRoots(deps.cwd), deps.canonicalLaneManagerRoot,
+  );
   const systemPrompt = composeRoleSystemPrompt(role, skills, deps.systemPrompt);
   const composition = {
     instructions: Boolean(role.instructions.trim()), marker: roleMarker(role), delivery: "system_prompt" as const,

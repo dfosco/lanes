@@ -4,7 +4,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { findClips } from "./clips-cli";
+import { findClips, findClipsSourceRoot } from "./clips-cli";
 
 const command = vi.hoisted(() => vi.fn(async () => ({ stdout: "1.8.0" })));
 vi.mock("@getpaseo/plugin/server", () => ({ execCommand: command }));
@@ -40,6 +40,11 @@ it("uses the configured relocated checkout and ignores disabled or unrelated sou
   const result = await findClips(sdk({ customRuntimeId: installed, old: source("old", "clips-workspaces", false), other: source("other", "different") }));
   expect(result).toEqual({ bin: process.execPath, prefix: [path.resolve(fs.realpathSync(installed.path), "../../src/cli.js")] });
   expect(command).toHaveBeenCalledWith(result.bin, [...result.prefix, "--version"], { timeout: 60_000 });
+});
+it("discovers the enabled plugin checkout directly without invoking the CLI", async () => {
+  const installed = source("source-only");
+  await expect(findClipsSourceRoot(sdk({ lanes: installed }))).resolves.toBe(fs.realpathSync(installed.path));
+  expect(command).not.toHaveBeenCalled();
 });
 it("still recognizes an enabled installation using the previous runtime ID", async () => {
   const installed = source("legacy-install", "clips-workspaces");

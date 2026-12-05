@@ -113,10 +113,19 @@ describe("server creation role integration", () => {
 
   it("preserves an already composed manager marker exactly once", async () => {
     const setup = await harness();
-    const existing = `CALLER\n\n${roleMarker(builtInRoles()[0])} Lane Manager\n\nSKILL ALREADY INCLUDED`;
+    const skillPath = path.join(setup.root, ".agents", "skills", "lane-manager", "SKILL.md");
+    const existing = `CALLER\n\n${roleMarker(builtInRoles()[0])} Lane Manager\n\n## Skill: lane-manager (${skillPath})\n\nACTUAL LANE MANAGER SKILL BODY`;
     const result = await setup.before({ request: { config: { cwd: setup.root, title: "Ship it", systemPrompt: existing } } }, { paseo: setup.paseo });
     expect((result as { config: { systemPrompt: string } }).config.systemPrompt).toBe(existing);
     expect(existing.match(/\[Lanes role: lane-manager r1\]/g)).toHaveLength(1);
+  });
+
+  it("does not trust an existing manager marker without the actual resolved skill body", async () => {
+    const setup = await harness();
+    const existing = `CALLER\n\n${roleMarker(builtInRoles()[0])} Lane Manager\n\nSKILL ALREADY INCLUDED`;
+    const result = await setup.before({ request: { config: { cwd: setup.root, title: "Ship it", systemPrompt: existing } } }, { paseo: setup.paseo });
+    expect((result as { config: { systemPrompt: string } }).config.systemPrompt).toContain("ACTUAL LANE MANAGER SKILL BODY");
+    expect((result as { config: { systemPrompt: string } }).config.systemPrompt.match(/\[Lanes role: lane-manager r1\]/g)).toHaveLength(1);
   });
 
   it("does not overwrite an explicit non-manager role or elect it as manager", async () => {

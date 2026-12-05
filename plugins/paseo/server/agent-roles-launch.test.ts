@@ -129,6 +129,33 @@ describe("role launches through the backend", () => {
     expect(sent.prompt).toBe(workPrompt);
   });
 
+  it("retains manual model selection while composing the canonical Lane Manager skill", async () => {
+    setRoles(builtInRoles().map((role) => role.id === "lane-manager" ? { ...role, skills: [], instructions: "Customized inline manager instructions." } : role));
+    const { paseo } = fakePaseo(root, { usedPct: 10 });
+    const result = await roleLaunch(paseo, preferences.schema.parse({}), {
+      root, projectId: "p1", kind: "manager", roleId: "lane-manager", workPrompt,
+      agentConfig: { provider: "claude/claude-haiku-5-5", modeId: "default", thinkingOptionId: "medium", featureValues: {} },
+    });
+    expect(result.config).toMatchObject({ provider: "claude/claude-haiku-5-5", modeId: "default", thinkingOptionId: "medium" });
+    expect(result.config.systemPrompt).toContain("Customized inline manager instructions.");
+    expect(result.config.systemPrompt).toContain("## Skill: lane-manager");
+    expect(result.config.systemPrompt).toContain("## Paseo entry points");
+    expect(result.prompt).toBe(workPrompt);
+  });
+
+  it("adds canonical manager guidance to a custom Lane role without replacing its chosen model", async () => {
+    const customPlanner = agentRoleDefinition.parse({ id: "custom-planner", name: "Custom Planner", type: "planner", instructions: "Custom planning focus." });
+    setRoles([...builtInRoles(), customPlanner]);
+    const { paseo } = fakePaseo(root, { usedPct: 10 });
+    const result = await roleLaunch(paseo, preferences.schema.parse({}), {
+      root, projectId: "p1", kind: "manager", roleId: "custom-planner", workPrompt,
+      agentConfig: { provider: "claude/claude-haiku-5-5", modeId: "default", featureValues: {} },
+    });
+    expect(result.config.provider).toBe("claude/claude-haiku-5-5");
+    expect(result.config.systemPrompt).toContain("Custom planning focus.");
+    expect(result.config.systemPrompt).toContain("## Paseo entry points");
+  });
+
   it.each([
     { roleId: "lane-manager", kind: "manager" as const, key: "lane_manager_reasoning_effort" },
     { roleId: "lane-dev", kind: "dev" as const, key: "lane_dev_reasoning_effort" },
@@ -468,6 +495,28 @@ describe("CLI role launches", () => {
       roleId: "lane-manager", projectId: "p1",
     }));
     expect(plan).toMatchObject({ role: { id: "lane-manager" }, config: { provider: "codex/gpt-6.1-sol" } });
+    expect(invokePluginRpc).toHaveBeenCalledWith(pluginManifestId, "clips.agent-roles.resolve", expect.objectContaining({ kind: "manager" }));
+  });
+
+  it("keeps inferred Lane Manager manual provider settings and adds role guidance", async () => {
+    process.env.LANES_HOME = path.join(root, "home");
+    const created = JSON.parse(execFileSync(process.execPath, [cli, "lane", "create", JSON.stringify({ title: "Manual routing fixture" })], { cwd: root, encoding: "utf8" }));
+    const client = cliClient();
+    client.providers.listFeatures = async () => ({ features: [{ id: "speed", label: "Speed", type: "select", options: [
+      { id: "normal", label: "Normal" }, { id: "fast", label: "Fast" },
+    ] }] });
+    const invokePluginRpc = vi.fn(async (_plugin: string, _method: string, input: { agentConfig: unknown; workPrompt: string }) => ({
+      ...resolution, config: { ...resolution.config, ...input.agentConfig, systemPrompt: "LOADED MANAGER SKILL" }, prompt: input.workPrompt,
+    }));
+    const plan = await start(client, {
+      project: root, ref: `#${created.lane_id}`, "host-id": "fixture-host", provider: "claude/claude-haiku-5-5",
+      speed: "fast", thinking: "medium", mode: "default", "dry-run": true,
+    }, { invokePluginRpc });
+    expect(invokePluginRpc).toHaveBeenCalledWith(pluginManifestId, "clips.agent-roles.resolve", expect.objectContaining({
+      roleId: "lane-manager", kind: "manager",
+      agentConfig: { provider: "claude/claude-haiku-5-5", modeId: "default", thinkingOptionId: "medium", featureValues: { speed: "fast" } },
+    }));
+    expect(plan.config).toMatchObject({ provider: "claude/claude-haiku-5-5", featureValues: { speed: "fast" }, systemPrompt: "LOADED MANAGER SKILL" });
   });
 
   it("requires an explicit provider before accepting model-specific overrides for inferred roles", async () => {

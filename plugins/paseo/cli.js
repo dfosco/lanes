@@ -350,14 +350,15 @@ function pluginIdFor(options) {
   return JSON.parse(readFileSync(path.join(pluginRoot, "paseo-plugin.json"), "utf8")).id;
 }
 
-async function roleLaunch(driver, root, projectId, target, agent, options) {
+async function roleLaunch(driver, root, projectId, target, agent, options, validatedAgentConfig) {
   if (!driver?.invokePluginRpc) fail("Role launches need the Paseo daemon connection.");
   const featureValues = parseFeatureValues(options.features);
   const resolution = await driver.invokePluginRpc(pluginIdFor(options), "clips.agent-roles.resolve", {
     roleId: options.role,
+    kind: target.kind === "lane" ? "manager" : "dev",
     projectId,
     workPrompt: promptFor(target),
-    ...(agent ? { agentConfig: {
+    ...(validatedAgentConfig ? { agentConfig: validatedAgentConfig } : agent ? { agentConfig: {
       provider: agent,
       ...(options.thinking ? { thinkingOptionId: options.thinking } : {}),
       ...(options.mode || options.permission ? { modeId: options.mode ?? options.permission } : {}),
@@ -375,9 +376,10 @@ async function startUnlocked(client, options, driver) {
   const board = readBoard(root);
   const target = findTarget(board, ref);
   if (!target) fail(`Lanes reference ${ref} does not exist in ${root}.`);
-  const role = options.role ?? (!agent ? (target.kind === "lane" ? "lane-manager" : "lane-dev") : undefined);
+  const explicitRole = Boolean(options.role);
+  const role = options.role ?? (target.kind === "lane" ? "lane-manager" : !agent ? "lane-dev" : undefined);
   if (!role && !agent?.includes("/")) fail("start requires an exact --provider <provider/model> value, or a plugin-owned role.");
-  if (role && options.speed) fail("--speed is not supported with --role; pass the provider feature with --feature id=value.");
+  if (explicitRole && options.speed) fail("--speed is not supported with --role; pass the provider feature with --feature id=value.");
   if (role && !agent && (options.thinking || options.mode || options.permission || options.features?.length)) {
     fail("Model-specific --thinking, --mode, --permission and --feature options require --provider when using a role. Omit them to use the saved role Routing policy.");
   }
@@ -389,11 +391,12 @@ async function startUnlocked(client, options, driver) {
     assertUnclaimed(managerClaim);
     if (!options["host-id"]?.trim()) fail("Lane manager starts require --host-id <observed-host-id>, including --dry-run. Use the same observed Paseo host ID as the app, never a URL or hostname guess.");
   }
-  const manual = role ? null : await manualLaunch(client, root, options, target, agent);
+  const manual = agent && (!role || (target.kind === "lane" && !explicitRole))
+    ? await manualLaunch(client, root, options, target, agent) : null;
   const projectIds = await clipsProjectIds(client, root);
-  const { config, prompt, roleResolution } = manual
-    ? { ...manual, roleResolution: null }
-    : await roleLaunch(driver, root, projectIds[0], target, agent, { ...options, role });
+  const { config, prompt, roleResolution } = role
+    ? await roleLaunch(driver, root, projectIds[0], target, agent, { ...options, role }, manual?.config)
+    : { ...manual, roleResolution: null };
   const [workspaces, agents] = await Promise.all([allWorkspaces(client), allAgents(client)]);
   let workspace;
   if (options.workspace) {

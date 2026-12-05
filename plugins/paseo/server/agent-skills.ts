@@ -7,7 +7,7 @@ import { AgentRoleError, SKILL_REF_PATTERN, type ResolvedSkillContent } from "..
 /** Bounded skill content: a skill file larger than this is rejected rather than truncated. */
 export const MAX_SKILL_BYTES = 64 * 1024;
 
-export type SkillRoot = { scope: "workspace" | "user"; dir: string };
+export type SkillRoot = { scope: "workspace" | "user" | "plugin"; dir: string };
 
 /** The only roots searched: the project workspace's `.agents/skills` and the user's `~/.agents/skills`. */
 export function defaultSkillRoots(cwd: string, home: string = os.homedir()): SkillRoot[] {
@@ -22,7 +22,7 @@ export function defaultSkillRoots(cwd: string, home: string = os.homedir()): Ski
  * that resolve to the same file, or to identical content, are included once. A missing required skill fails with
  * the searched locations; nothing is reported as loaded unless its content was read.
  */
-export function resolveSkills(refs: readonly string[], roots: readonly SkillRoot[]): ResolvedSkillContent[] {
+export function resolveSkills(refs: readonly string[], roots: readonly SkillRoot[], canonicalLaneManagerRoot?: string): ResolvedSkillContent[] {
   const out: ResolvedSkillContent[] = [];
   const seenFiles = new Set<string>();
   const seenContent = new Set<string>();
@@ -30,7 +30,10 @@ export function resolveSkills(refs: readonly string[], roots: readonly SkillRoot
     if (!SKILL_REF_PATTERN.test(id)) throw new AgentRoleError("invalid", `Invalid skill reference ${JSON.stringify(id)}; use a lowercase skill directory name.`);
     const searched: string[] = [];
     let found: ResolvedSkillContent | null = null;
-    for (const root of roots) {
+    const searchRoots = id === "lane-manager" && canonicalLaneManagerRoot
+      ? [...roots, { scope: "plugin" as const, dir: canonicalLaneManagerRoot }]
+      : roots;
+    for (const root of searchRoots) {
       const candidate = path.join(root.dir, id, "SKILL.md");
       searched.push(candidate);
       if (!fs.existsSync(candidate)) continue;
@@ -54,4 +57,17 @@ export function resolveSkills(refs: readonly string[], roots: readonly SkillRoot
     out.push(found);
   }
   return out;
+}
+
+/** Workspace and user copies win; only the built-in Lane Manager may use the plugin checkout fallback. */
+export async function resolveRoleSkills(
+  refs: readonly string[], roots: readonly SkillRoot[], canonicalLaneManagerRoot?: () => Promise<string>,
+): Promise<ResolvedSkillContent[]> {
+  try { return resolveSkills(refs, roots); }
+  catch (error) {
+    if (!refs.includes("lane-manager") || !canonicalLaneManagerRoot ||
+        (error as { code?: string })?.code !== "skill_missing") throw error;
+    const pluginSkills = path.resolve(await canonicalLaneManagerRoot(), "../../.agents/skills");
+    return resolveSkills(refs, roots, pluginSkills);
+  }
 }

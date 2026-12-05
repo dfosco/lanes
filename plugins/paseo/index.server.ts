@@ -1,8 +1,9 @@
 
 import type { PluginServerContext } from "@getpaseo/plugin/server";
-import { composeRoleSystemPrompt, hasRoleMarker, roleHasGuidance } from "./shared/agent-roles";
+import { composeRoleSystemPrompt } from "./shared/agent-roles";
 import { loadAgentRoles } from "./server/agent-role-source";
-import { defaultSkillRoots, resolveSkills } from "./server/agent-skills";
+import { defaultSkillRoots, resolveRoleSkills } from "./server/agent-skills";
+import { findClipsSourceRoot } from "./server/clips-cli";
 import { registerAgentRoles } from "./server/agent-roles-register";
 import { createResourceManager } from "./server/resource-manager";
 import { resourceManagerPreferences, resourceManagerStatusRpc } from "./shared/resource-manager";
@@ -54,14 +55,12 @@ export default function contribute(server: PluginServerContext) {
       if (state.status !== "ready") throw new Error(`Lanes environment settings are invalid: ${state.error}`);
       return state.values;
     },
-    managerSystemPrompt: async (config) => {
+    managerSystemPrompt: async (config, paseo) => {
       const existing = config.systemPrompt;
-      if (existing && hasRoleMarker(existing, { id: "lane-manager" })) return existing;
       const { roles } = await loadAgentRoles();
       const role = roles.find((item) => item.id === "lane-manager");
       if (!role) throw new Error("The built-in lane-manager role is missing from host role settings; restore it before creating a manager.");
-      if (!roleHasGuidance(role)) throw new Error("The lane-manager role has no instructions or skills; restore its guidance before creating a manager.");
-      const skills = resolveSkills(role.skills, defaultSkillRoots(config.cwd));
+      const skills = await resolveRoleSkills([...new Set([...role.skills, "lane-manager"])], defaultSkillRoots(config.cwd), () => findClipsSourceRoot(paseo));
       return composeRoleSystemPrompt(role, skills, existing);
     },
   });

@@ -184,6 +184,20 @@ describe("system prompt composition", () => {
     expect(once?.split(roleMarker(role))).toHaveLength(2);
   });
 
+  it("adds resolved skill text to a marked prompt when the marker alone did not prove delivery", () => {
+    const marked = `${roleMarker(role)} ${role.name}\n\nReview carefully.`;
+    const composed = composeRoleSystemPrompt(role, [skill], marked)!;
+    expect(composed).toContain("LANE DEV BODY");
+    expect(composed.split(roleMarker(role))).toHaveLength(2);
+    expect(composeRoleSystemPrompt(role, [skill], composed)).toBe(composed);
+  });
+
+  it("does not duplicate identical skill text when the checkout path differs", () => {
+    const marked = `${roleMarker(role)} ${role.name}\n\n## Skill: lane-dev (/repo/.agents/skills/lane-dev/SKILL.md)\n\nLANE DEV BODY`;
+    const resolved = { ...skill, path: "/worktree/.agents/skills/lane-dev/SKILL.md" };
+    expect(composeRoleSystemPrompt(role, [resolved], marked)).toBe(marked);
+  });
+
   it("returns the caller value unchanged for instruction-free presets and no value when none is given", () => {
     const preset = agentRoleDefinition.parse({ id: "fast", name: "Fast" });
     expect(composeRoleSystemPrompt(preset, [])).toBeUndefined();

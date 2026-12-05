@@ -219,7 +219,7 @@ export const roleHasGuidance = (role: Pick<AgentRoleDefinition, "instructions" |
   Boolean(role.instructions.trim()) || role.skills.length > 0;
 
 /** A skill whose actual file content was resolved from a bounded root. */
-export type ResolvedSkillContent = { id: string; scope: "workspace" | "user"; path: string; sha256: string; bytes: number; content: string };
+export type ResolvedSkillContent = { id: string; scope: "workspace" | "user" | "plugin"; path: string; sha256: string; bytes: number; content: string };
 
 /**
  * Compose into the caller's existing systemPrompt without replacing it. Returns the caller's value unchanged for
@@ -230,7 +230,14 @@ export function composeRoleSystemPrompt(
   skills: readonly ResolvedSkillContent[],
   existing?: string,
 ): string | undefined {
-  if (!roleHasGuidance(role) || (existing !== undefined && hasRoleMarker(existing, role))) return existing;
+  if (!roleHasGuidance(role) && !skills.length) return existing;
+  if (existing !== undefined && hasRoleMarker(existing, role)) {
+    const missing = skills.filter((skill) =>
+      !existing.includes(skill.content.trim()) || !existing.includes(`## Skill: ${skill.id} (`));
+    if (!missing.length) return existing;
+    const additions = missing.map((skill) => `## Skill: ${skill.id} (${skill.path})\n\n${skill.content.trim()}`);
+    return `${existing.trimEnd()}\n\n${additions.join("\n\n")}`;
+  }
   const parts = [`${roleMarker(role)} ${role.name}`];
   if (role.instructions.trim()) parts.push(role.instructions.trim());
   for (const skill of skills) {
@@ -245,6 +252,8 @@ export function composeRoleSystemPrompt(
 
 export const roleResolveInput = z.object({
   roleId: z.string(),
+  /** Launch context used to require canonical manager guidance for Lane work. */
+  kind: z.enum(["manager", "dev"]).optional(),
   projectId: z.string().optional(),
   /** When set, the response includes this prompt with the role composed once. */
   workPrompt: z.string().optional(),
@@ -287,7 +296,7 @@ export const roleResolution = z.object({
   composition: z.object({
     instructions: z.boolean(), marker: z.string(),
     skills: z.array(z.object({
-      id: z.string(), scope: z.enum(["workspace", "user"]), path: z.string(), sha256: z.string(), bytes: z.number().int().nonnegative(),
+      id: z.string(), scope: z.enum(["workspace", "user", "plugin"]), path: z.string(), sha256: z.string(), bytes: z.number().int().nonnegative(),
     })),
     delivery: z.literal("system_prompt"),
   }),

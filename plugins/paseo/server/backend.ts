@@ -1,6 +1,6 @@
 
 import fs from "node:fs";
-import { findClips, type ClipsCommand as Cli } from "./clips-cli";
+import { findClips, findClipsSourceRoot, type ClipsCommand as Cli } from "./clips-cli";
 import { assertUnclaimed, launchLaneManager } from "./lane-managers";
 import { acquireLaunchLock } from "./launch-lock";
 import { readProviderUsage, resolveRoleLaunch, type RoleRoute } from "./agent-roles";
@@ -849,6 +849,8 @@ export async function roleLaunch(paseo: Paseo, prefs: Preferences, input: {
   const roleModelOrder = policy.modelOrder[routingKeyForRole(input.roleId)] ?? [];
   return resolveRoleLaunch({
     paseo, roles, roleId: input.roleId, cwd: input.root, routes,
+    canonicalLaneManagerRoot: () => findClipsSourceRoot(paseo),
+    ...(input.kind === "manager" ? { requiredSkills: ["lane-manager"] } : {}),
     handoffThreshold: policy.handoffThreshold,
     warningThresholds: policy.warningThresholds,
     // The role resolver owns modelOrder selection; the shared validator must not substitute
@@ -909,11 +911,12 @@ export async function startWork(
     if (input.roleId && input.mode !== "agent") throw new Error("Lanes roles launch an agent; choose agent mode.");
     // One launch choice per agent: the manual/default configuration, or the resolved role with its composed prompt.
     const chooseLaunch = async (): Promise<LaunchChoice> => {
-      if (!input.roleId) {
+      const selectedRoleId = input.roleId ?? (target.kind === "lane" ? "lane-manager" : undefined);
+      if (!selectedRoleId) {
         return { config: await agentConfiguration(paseo, project.root, prefs, input.agentConfig, roleKind, project.projectId), prompt: promptFor(target), role: null };
       }
       const role = await roleLaunch(paseo, prefs, {
-        root: project.root, projectId: project.projectId, kind: roleKind, roleId: input.roleId,
+        root: project.root, projectId: project.projectId, kind: roleKind, roleId: selectedRoleId,
         workPrompt: promptFor(target), agentConfig: input.agentConfig,
       });
       return { config: role.config, prompt: role.prompt ?? promptFor(target), role };

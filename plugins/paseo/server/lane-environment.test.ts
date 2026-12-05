@@ -228,7 +228,10 @@ describe("lane environment lifecycle", () => {
     return createLaneEnvironment({
       store: createLaneEnvironmentStore(storeFile),
       settings: async () => current,
-      managerSystemPrompt: async ({ systemPrompt }) => systemPrompt ?? guidance,
+      managerSystemPrompt: async ({ systemPrompt }) => {
+        if (guidance === "THROW") throw new Error("Lane Manager guidance unavailable");
+        return systemPrompt ?? guidance ?? "ROLE GUIDANCE";
+      },
       runPaseoCli,
       now: () => now,
       randomId: () => `req-${++counter}`,
@@ -363,7 +366,9 @@ describe("lane environment lifecycle", () => {
     const result = await env.assignManager(fake.paseo, { workspaceId: "ws1", agentId: "candidate" });
     expect(result).toMatchObject({ assignmentApplied: true, guidanceDelivered: true, guidanceError: null });
     expect(fake.sent).toHaveLength(1);
-    expect(fake.sent[0]).toMatchObject({ agentId: "candidate", text: "/lane-manager Proceed as the lane manager" });
+    expect(fake.sent[0].agentId).toBe("candidate");
+    expect(fake.sent[0].text).toContain("ROLE GUIDANCE");
+    expect(fake.sent[0].text).toContain("Reconcile the current Lanes records and the assigned scope");
   });
 
   it("replaces an archived former manager without renaming or restoring it", async () => {
@@ -391,6 +396,18 @@ describe("lane environment lifecycle", () => {
     expect(result).toMatchObject({ assignmentApplied: true, guidanceDelivered: false });
     expect(result.guidanceError).toContain("Lane Manager guidance was not delivered");
     expect(result.workspace.managerId).toBe("candidate");
+  });
+
+  it("resolves guidance before changing the selected title or planner assignment", async () => {
+    const fake = fakePaseo({ agents: [
+      { id: "candidate", workspaceId: "ws1", cwd: "/repo/one", title: "Work on login", archivedAt: null, status: "idle", activeTurn: null, pendingPermissions: [], runtimeInfo: null },
+    ] });
+    const cli = titleCli(fake.agents);
+    const env = service({}, path.join(dir, "state.json"), cli.run, "THROW");
+    await expect(env.assignManager(fake.paseo, { workspaceId: "ws1", agentId: "candidate" })).rejects.toThrow(/guidance unavailable/);
+    expect(fake.agents.get("candidate")?.title).toBe("Work on login");
+    expect((await env.status("ws1")).workspace.managerId).toBeNull();
+    expect(cli.calls).toHaveLength(0);
   });
 
   it("clears only the current planner after verifying the former-manager title", async () => {
@@ -633,7 +650,9 @@ describe("lane environment lifecycle", () => {
       expect(creates).toHaveLength(1);
       expect(creates[0].workspaceId).toBe("ws1");
       expect(creates[0].options).toMatchObject({ idempotencyKey: "req-1", config: { provider: "claude/sonnet" }, title: "🧭 Ship it" });
+      expect((creates[0].options.config as { systemPrompt?: string }).systemPrompt).toContain("ROLE GUIDANCE");
       expect(String(creates[0].options.prompt)).toContain("Decisions: X");
+      expect(String(creates[0].options.prompt)).not.toContain("ROLE GUIDANCE");
       expect(result.newAgentId).toBe("new-1");
       expect(result.workspace).toMatchObject({ managerId: "new-1", continuation: null });
       expect(result.workspace.demoted.map((entry) => entry.agentId)).toEqual(["m1"]);
@@ -642,6 +661,17 @@ describe("lane environment lifecycle", () => {
       expect(result.titleError).toBeNull();
       expect(sent[0].agentId).toBe("m1");
       expect(result.limitations.join(" ")).toMatch(/not a native fork/);
+    });
+
+    it("does not reserve or create a continuation when manager skill guidance is missing", async () => {
+      const fake = fakePaseo({ agents: [manager] });
+      const file = path.join(dir, "state.json");
+      const env = service({}, file, titleCli(fake.agents).run, "THROW");
+      await env.onWorkspaceCreated({ id: "ws1" });
+      await createLaneEnvironmentStore(file).mutate(undefined, (state) => { state.workspaces.ws1!.managerId = "m1"; });
+      await expect(env.continueManager(fake.paseo, { workspaceId: "ws1", fromAgentId: "m1", checkpoint: "Decisions: X" })).rejects.toThrow(/guidance unavailable/);
+      expect(fake.creates).toHaveLength(0);
+      expect((await env.status("ws1")).workspace).toMatchObject({ managerId: "m1", continuation: null });
     });
 
     it("renames the previous manager only after CLI and SDK identity readback agree", async () => {

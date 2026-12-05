@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { defaultSkillRoots, MAX_SKILL_BYTES, resolveSkills } from "./agent-skills";
+import { defaultSkillRoots, MAX_SKILL_BYTES, resolveRoleSkills, resolveSkills } from "./agent-skills";
 
 let base = "";
 beforeEach(() => { base = fs.mkdtempSync(path.join(os.tmpdir(), "lanes-skills-")); });
@@ -65,5 +65,24 @@ describe("bounded skill resolution", () => {
       { scope: "workspace", dir: path.join("/repo", ".agents", "skills") },
       { scope: "user", dir: path.join("/home/me", ".agents", "skills") },
     ]);
+  });
+
+  it("uses the plugin checkout only as the final fallback for the canonical Lane Manager skill", async () => {
+    const workspace = path.join(base, "repo", ".agents", "skills");
+    const user = path.join(base, "home", ".agents", "skills");
+    const plugin = path.join(base, "checkout", "plugins", "paseo");
+    writeSkill(path.join(base, "checkout", ".agents", "skills"), "lane-manager", "BUILT IN");
+    await expect(resolveRoleSkills(["lane-manager"], [
+      { scope: "workspace", dir: workspace }, { scope: "user", dir: user },
+    ], async () => plugin)).resolves.toMatchObject([{ scope: "plugin", content: "BUILT IN" }]);
+
+    writeSkill(workspace, "lane-manager", "WORKSPACE COPY");
+    await expect(resolveRoleSkills(["lane-manager"], [
+      { scope: "workspace", dir: workspace }, { scope: "user", dir: user },
+    ], async () => { throw new Error("must remain lazy"); })).resolves.toMatchObject([{ scope: "workspace", content: "WORKSPACE COPY" }]);
+
+    await expect(resolveRoleSkills(["custom-manager"], [
+      { scope: "workspace", dir: workspace }, { scope: "user", dir: user },
+    ], async () => plugin)).rejects.toMatchObject({ code: "skill_missing" });
   });
 });

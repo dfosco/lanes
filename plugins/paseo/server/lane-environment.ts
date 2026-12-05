@@ -33,7 +33,7 @@ export type LaneEnvironmentDependencies = {
   store: LaneEnvironmentStore;
   settings: () => Promise<LaneEnvironmentSettings>;
   /** Compose the elected manager role into the create-time system prompt. */
-  managerSystemPrompt: (config: { cwd: string; systemPrompt?: string }) => Promise<string | undefined>;
+  managerSystemPrompt: (config: { cwd: string; systemPrompt?: string }, paseo: PaseoApi) => Promise<string | undefined>;
   /** Public Paseo CLI runner. Injectable so host targeting and rename recovery are testable. */
   runPaseoCli?: (args: readonly string[]) => Promise<string>;
   now?: () => number;
@@ -351,7 +351,7 @@ export function createLaneEnvironment(dependencies: LaneEnvironmentDependencies)
       if (!claimed.result) return undefined;
 
       try {
-        const systemPrompt = await dependencies.managerSystemPrompt(request.config);
+        const systemPrompt = await dependencies.managerSystemPrompt(request.config, paseo);
         return {
           ...request,
           config: {
@@ -420,6 +420,8 @@ export function createLaneEnvironment(dependencies: LaneEnvironmentDependencies)
       const priorManagerTitle = agent.title;
       const managerTopic = topicOf(agent.title, current) || "Lane";
       const managerTitle = composeRoleTitle("lane-manager", managerTopic, current);
+      // Resolve actual manager guidance before any title or assignment mutation.
+      const managerSystemPrompt = await dependencies.managerSystemPrompt({ cwd: agent.cwd ?? "" }, paseo);
       const formerStillCurrent = async () => ((await store.read()).workspaces[input.workspaceId]?.managerId ?? null) === previousManagerId;
       const currentResult = async () => {
         const latest = await store.read();
@@ -543,7 +545,7 @@ export function createLaneEnvironment(dependencies: LaneEnvironmentDependencies)
         let guidanceDelivered: boolean | null = null;
         let guidanceError: string | null = null;
         try {
-          await paseo.agents.ref(agent.id).send("/lane-manager Proceed as the lane manager");
+          await paseo.agents.ref(agent.id).send(`${managerSystemPrompt ?? ""}\n\nYou are now the Lane Manager for this workspace. Reconcile the current Lanes records and the assigned scope before acting.`.trim());
           guidanceDelivered = true;
         } catch (error) {
           guidanceDelivered = false; guidanceError = `Lane Manager guidance was not delivered: ${String(error)}`;
@@ -710,6 +712,10 @@ export function createLaneEnvironment(dependencies: LaneEnvironmentDependencies)
       if (!from.runtimeInfo?.provider) throw new EnvironmentError("The current manager's provider is unknown; continuation needs a known provider and will not switch providers.");
       if (!isQuiescent(from)) throw new EnvironmentError(`Manager ${input.fromAgentId} is still running or waiting; wait for it to become idle before continuing so only one writer is active.`);
 
+      // Resolve before recording a continuation attempt so missing skill guidance
+      // leaves the current manager and continuation state untouched.
+      const systemPrompt = await dependencies.managerSystemPrompt({ cwd: from.cwd ?? "" }, paseo);
+
       const started = await store.mutate(input.expectedRevision, (state) => {
         const record = state.workspaces[input.workspaceId];
         if (!record || record.managerId !== input.fromAgentId) {
@@ -740,7 +746,7 @@ export function createLaneEnvironment(dependencies: LaneEnvironmentDependencies)
       try {
         created = await paseo.workspaces.ref(input.workspaceId).agents.create({
           idempotencyKey: started.result.requestId,
-          config: { provider },
+          config: { provider, ...(systemPrompt !== undefined ? { systemPrompt } : {}) },
           title,
           prompt,
         });

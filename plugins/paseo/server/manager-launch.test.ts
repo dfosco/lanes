@@ -7,6 +7,8 @@ import { describe, expect, it, vi } from "vitest";
 import { startWork } from "./backend";
 // The standalone CLI uses Node's supported type stripping; Vitest loads the same module.
 import { start } from "../cli.js";
+import { builtInRoles } from "../shared/agent-roles";
+import { setAgentRoleSource } from "./agent-role-source";
 
 const cli = fileURLToPath(new URL("../../../src/cli.js", import.meta.url));
 
@@ -15,6 +17,7 @@ it("both launch paths acquire the actual session before sending, and reject repl
   const previous = Object.fromEntries(["LANES_HOME", "LANES_CLI_PATH"].map(key => [key, process.env[key]]));
   process.env.LANES_HOME = path.join(root, "home");
   process.env.LANES_CLI_PATH = cli;
+  setAgentRoleSource({ read: async () => ({ status: "ready", revision: "test", values: { roles: builtInRoles() } }) });
   try {
     execFileSync("git", ["init", "--quiet"], { cwd: root });
     const run = (...args: string[]) => execFileSync(process.execPath, [cli, ...args], { cwd: root, encoding: "utf8" });
@@ -53,10 +56,15 @@ it("both launch paths acquire the actual session before sending, and reject repl
     await expect(startWork(paseo, { agent: "codex/model", featureValues: {} } as any, { projectId: "p1", ref: currentRef, mode: "workspace", hostId: "observed-host" })).rejects.toThrow("already has managers");
     currentRef = "#l002";
     const options = { project: root, ref: currentRef, provider: "codex/model", workspace: "w1", features: [] };
+    const driver = { invokePluginRpc: async (_plugin: string, _method: string, input: any) => ({
+      role: { id: input.roleId, name: "Lane Manager", revision: 1 }, source: "manual", selectedIndex: null,
+      config: { ...input.agentConfig, systemPrompt: "ACTUAL LANE MANAGER GUIDANCE" }, prompt: input.workPrompt,
+      composition: { instructions: true, marker: "[Lanes role: lane-manager r1]", delivery: "system_prompt", skills: [] }, attempts: [],
+    }) };
     await expect(start(paseo, options)).rejects.toThrow("--host-id");
     expect(create).toHaveBeenCalledOnce();
-    await expect(start(paseo, { ...options, "host-id": "observed-host" })).resolves.toMatchObject({ agentId: "manager-#l002" });
-    await expect(start(paseo, { ...options, "host-id": "observed-host" })).rejects.toThrow("already has managers");
+    await expect(start(paseo, { ...options, "host-id": "observed-host" }, driver)).resolves.toMatchObject({ agentId: "manager-#l002" });
+    await expect(start(paseo, { ...options, "host-id": "observed-host" }, driver)).rejects.toThrow("already has managers");
     expect(create).toHaveBeenCalledTimes(2);
     expect(send).toHaveBeenCalledTimes(2);
 
@@ -79,6 +87,7 @@ it("both launch paths acquire the actual session before sending, and reject repl
     expect(create).toHaveBeenCalledTimes(2);
     expect(JSON.parse(run("lane", "manager", "inspect", "#l003", "--json"))).toMatchObject({ revision: 0, owners: [] });
   } finally {
+    setAgentRoleSource(null);
     for (const [key, value] of Object.entries(previous)) {
       if (value === undefined) delete process.env[key]; else process.env[key] = value;
     }

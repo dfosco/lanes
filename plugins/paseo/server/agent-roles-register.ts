@@ -29,8 +29,8 @@ export function registerAgentRoles(server: PluginServerContext, options: {
     if (state.status !== "ready") throw new AgentRoleError("unavailable", `Agent role settings are invalid: ${state.error}`);
     const prefs = await options.readPreferences();
     const root = await cwdFor(paseo, input.projectId);
-    // The launch kind decides which role preference applies; a role resolution asked directly is a dev launch.
-    const kind: AgentRole = "dev";
+    // The caller supplies Lane context after validating the target; legacy callers retain dev defaults.
+    const kind: AgentRole = input.kind ?? "dev";
     const override: ConfigureOverride | undefined = input.agentConfig ? {
       provider: input.agentConfig.provider,
       ...(input.agentConfig.thinkingOptionId ? { thinkingOptionId: input.agentConfig.thinkingOptionId } : {}),
