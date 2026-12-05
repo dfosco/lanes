@@ -8,6 +8,7 @@ import { startWork } from "./backend";
 // The standalone CLI uses Node's supported type stripping; Vitest loads the same module.
 import { start } from "../cli.js";
 import { builtInRoles } from "../shared/agent-roles";
+import { promptFor } from "../shared/work";
 import { setAgentRoleSource } from "./agent-role-source";
 
 const cli = fileURLToPath(new URL("../../../src/cli.js", import.meta.url));
@@ -26,6 +27,7 @@ it("both launch paths acquire the actual session before sending, and reject repl
     run("lane", "create", JSON.stringify({ title: "CLI manager" }));
     let currentRef = "#l001";
     const send = vi.fn(async (prompt: string) => {
+      expect(prompt.startsWith(`${promptFor({ kind: "lane", ref: currentRef, title: currentRef === "#l001" ? "Server manager" : "CLI manager" })}\n\nYour observed Lane manager identity`)).toBe(true);
       const claim = JSON.parse(run("lane", "manager", "inspect", currentRef, "--json"));
       expect(claim.owners).toMatchObject([{ host: "observed-host", runtime: "paseo", session_id: `manager-${currentRef}`, workspace_id: "w1" }]);
       expect(prompt).toContain("Developers own technical implementation");
@@ -35,6 +37,8 @@ it("both launch paths acquire the actual session before sending, and reject repl
     });
     const create = vi.fn(async (options: any) => {
       expect(options.prompt).toBeUndefined();
+      expect(options.config.systemPrompt).toContain("## Skill: lane-manager (");
+      expect(options.config.systemPrompt).toContain(fs.readFileSync(path.join(root, ".agents", "skills", "lane-manager", "SKILL.md"), "utf8").trim());
       return { id: `manager-${currentRef}`, workspaceId: "w1", send };
     });
     const paseo: any = {
@@ -56,10 +60,12 @@ it("both launch paths acquire the actual session before sending, and reject repl
     await expect(startWork(paseo, { agent: "codex/model", featureValues: {} } as any, { projectId: "p1", ref: currentRef, mode: "workspace", hostId: "observed-host" })).rejects.toThrow("already has managers");
     currentRef = "#l002";
     const options = { project: root, ref: currentRef, provider: "codex/model", workspace: "w1", features: [] };
+    const managerSkillFile = fs.realpathSync(path.join(root, ".agents", "skills", "lane-manager", "SKILL.md"));
+    const managerSkill = fs.readFileSync(managerSkillFile, "utf8");
     const driver = { invokePluginRpc: async (_plugin: string, _method: string, input: any) => ({
       role: { id: input.roleId, name: "Lane Manager", revision: 1 }, source: "manual", selectedIndex: null,
-      config: { ...input.agentConfig, systemPrompt: "ACTUAL LANE MANAGER GUIDANCE" }, prompt: input.workPrompt,
-      composition: { instructions: true, marker: "[Lanes role: lane-manager r1]", delivery: "system_prompt", skills: [] }, attempts: [],
+      config: { ...input.agentConfig, systemPrompt: `[Lanes role: lane-manager r1] Lane Manager\n\n## Skill: lane-manager (${managerSkillFile})\n\n${managerSkill.trim()}` }, prompt: input.workPrompt,
+      composition: { instructions: true, marker: "[Lanes role: lane-manager r1]", delivery: "system_prompt", skills: [{ id: "lane-manager", path: managerSkillFile }] }, attempts: [],
     }) };
     await expect(start(paseo, options)).rejects.toThrow("--host-id");
     expect(create).toHaveBeenCalledOnce();

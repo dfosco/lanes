@@ -67,11 +67,12 @@ describe("bounded skill resolution", () => {
     ]);
   });
 
-  it("uses the plugin checkout only as the final fallback for the canonical Lane Manager skill", async () => {
+  it("uses the plugin checkout only as the final fallback for canonical Lane skills", async () => {
     const workspace = path.join(base, "repo", ".agents", "skills");
     const user = path.join(base, "home", ".agents", "skills");
     const plugin = path.join(base, "checkout", "plugins", "paseo");
     writeSkill(path.join(base, "checkout", ".agents", "skills"), "lane-manager", "BUILT IN");
+    writeSkill(path.join(base, "checkout", ".agents", "skills"), "lane-dev", "BUILT IN DEV");
     await expect(resolveRoleSkills(["lane-manager"], [
       { scope: "workspace", dir: workspace }, { scope: "user", dir: user },
     ], async () => plugin)).resolves.toMatchObject([{ scope: "plugin", content: "BUILT IN" }]);
@@ -81,7 +82,19 @@ describe("bounded skill resolution", () => {
       { scope: "workspace", dir: workspace }, { scope: "user", dir: user },
     ], async () => { throw new Error("must remain lazy"); })).resolves.toMatchObject([{ scope: "workspace", content: "WORKSPACE COPY" }]);
 
-    await expect(resolveRoleSkills(["custom-manager"], [
+    await expect(resolveRoleSkills(["lane-dev"], [
+      { scope: "workspace", dir: workspace }, { scope: "user", dir: user },
+    ], async () => plugin)).resolves.toMatchObject([{ id: "lane-dev", scope: "plugin", content: "BUILT IN DEV" }]);
+    writeSkill(user, "lane-dev", "USER DEV COPY");
+    await expect(resolveRoleSkills(["lane-dev"], [
+      { scope: "workspace", dir: workspace }, { scope: "user", dir: user },
+    ], async () => { throw new Error("must remain lazy"); })).resolves.toMatchObject([{ scope: "user", content: "USER DEV COPY" }]);
+    writeSkill(workspace, "lane-dev", "WORKSPACE DEV COPY");
+    await expect(resolveRoleSkills(["lane-dev"], [
+      { scope: "workspace", dir: workspace }, { scope: "user", dir: user },
+    ], async () => { throw new Error("must remain lazy"); })).resolves.toMatchObject([{ scope: "workspace", content: "WORKSPACE DEV COPY" }]);
+
+    await expect(resolveRoleSkills(["lane-dev", "custom-manager"], [
       { scope: "workspace", dir: workspace }, { scope: "user", dir: user },
     ], async () => plugin)).rejects.toMatchObject({ code: "skill_missing" });
   });

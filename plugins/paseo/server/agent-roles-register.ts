@@ -39,7 +39,7 @@ export function registerAgentRoles(server: PluginServerContext, options: {
     } : undefined;
     return roleLaunch(paseo, prefs, {
       root, projectId: input.projectId ?? "", kind, roleId: input.roleId, roles: state.values.roles,
-      workPrompt: input.workPrompt ?? "", agentConfig: override,
+      workPrompt: input.workPrompt ?? "", agentConfig: override, requireLaneDev: input.kind === "dev",
     });
   });
   return () => { setAgentRoleSource(null); };

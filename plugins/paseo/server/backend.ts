@@ -838,7 +838,7 @@ async function agentConfiguration(
  */
 export async function roleLaunch(paseo: Paseo, prefs: Preferences, input: {
   root: string; projectId: string; kind: AgentRole; roleId: string; workPrompt: string;
-  agentConfig?: AgentConfiguration; roles?: readonly AgentRoleDefinition[];
+  agentConfig?: AgentConfiguration; roles?: readonly AgentRoleDefinition[]; requireLaneDev?: boolean;
 }): Promise<RoleResolution> {
   const roles = input.roles ?? (await loadAgentRoles()).roles;
   const selectedRole = roles.find((role) => role.id === input.roleId);
@@ -849,8 +849,10 @@ export async function roleLaunch(paseo: Paseo, prefs: Preferences, input: {
   const roleModelOrder = policy.modelOrder[routingKeyForRole(input.roleId)] ?? [];
   return resolveRoleLaunch({
     paseo, roles, roleId: input.roleId, cwd: input.root, routes,
-    canonicalLaneManagerRoot: () => findClipsSourceRoot(paseo),
+    canonicalPluginRoot: () => findClipsSourceRoot(paseo),
+    ...(input.requireLaneDev ? { requireLaneDev: true } : {}),
     ...(input.kind === "manager" ? { requiredSkills: ["lane-manager"] } : {}),
+    ...(input.roleId === "lane-dev" ? { requiredSkills: ["lane-dev"] } : {}),
     handoffThreshold: policy.handoffThreshold,
     warningThresholds: policy.warningThresholds,
     // The role resolver owns modelOrder selection; the shared validator must not substitute
@@ -911,13 +913,13 @@ export async function startWork(
     if (input.roleId && input.mode !== "agent") throw new Error("Lanes roles launch an agent; choose agent mode.");
     // One launch choice per agent: the manual/default configuration, or the resolved role with its composed prompt.
     const chooseLaunch = async (): Promise<LaunchChoice> => {
-      const selectedRoleId = input.roleId ?? (target.kind === "lane" ? "lane-manager" : undefined);
+      const selectedRoleId = input.roleId ?? (target.kind === "lane" ? "lane-manager" : "lane-dev");
       if (!selectedRoleId) {
         return { config: await agentConfiguration(paseo, project.root, prefs, input.agentConfig, roleKind, project.projectId), prompt: promptFor(target), role: null };
       }
       const role = await roleLaunch(paseo, prefs, {
         root: project.root, projectId: project.projectId, kind: roleKind, roleId: selectedRoleId,
-        workPrompt: promptFor(target), agentConfig: input.agentConfig,
+        workPrompt: promptFor(target), agentConfig: input.agentConfig, requireLaneDev: target.kind !== "lane",
       });
       return { config: role.config, prompt: role.prompt ?? promptFor(target), role };
     };

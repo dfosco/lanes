@@ -9,6 +9,10 @@ export const MAX_SKILL_BYTES = 64 * 1024;
 
 export type SkillRoot = { scope: "workspace" | "user" | "plugin"; dir: string };
 
+class MissingSkillError extends AgentRoleError {
+  constructor(readonly skillId: string, message: string) { super("skill_missing", message); }
+}
+
 /** The only roots searched: the project workspace's `.agents/skills` and the user's `~/.agents/skills`. */
 export function defaultSkillRoots(cwd: string, home: string = os.homedir()): SkillRoot[] {
   return [
@@ -22,7 +26,7 @@ export function defaultSkillRoots(cwd: string, home: string = os.homedir()): Ski
  * that resolve to the same file, or to identical content, are included once. A missing required skill fails with
  * the searched locations; nothing is reported as loaded unless its content was read.
  */
-export function resolveSkills(refs: readonly string[], roots: readonly SkillRoot[], canonicalLaneManagerRoot?: string): ResolvedSkillContent[] {
+export function resolveSkills(refs: readonly string[], roots: readonly SkillRoot[], canonicalPluginSkillsRoot?: string): ResolvedSkillContent[] {
   const out: ResolvedSkillContent[] = [];
   const seenFiles = new Set<string>();
   const seenContent = new Set<string>();
@@ -30,8 +34,8 @@ export function resolveSkills(refs: readonly string[], roots: readonly SkillRoot
     if (!SKILL_REF_PATTERN.test(id)) throw new AgentRoleError("invalid", `Invalid skill reference ${JSON.stringify(id)}; use a lowercase skill directory name.`);
     const searched: string[] = [];
     let found: ResolvedSkillContent | null = null;
-    const searchRoots = id === "lane-manager" && canonicalLaneManagerRoot
-      ? [...roots, { scope: "plugin" as const, dir: canonicalLaneManagerRoot }]
+    const searchRoots = (id === "lane-manager" || id === "lane-dev") && canonicalPluginSkillsRoot
+      ? [...roots, { scope: "plugin" as const, dir: canonicalPluginSkillsRoot }]
       : roots;
     for (const root of searchRoots) {
       const candidate = path.join(root.dir, id, "SKILL.md");
@@ -49,7 +53,7 @@ export function resolveSkills(refs: readonly string[], roots: readonly SkillRoot
       break;
     }
     if (!found) {
-      throw new AgentRoleError("skill_missing", `Required skill ${id} could not be resolved. Searched: ${searched.join(", ") || "no roots"}.`);
+      throw new MissingSkillError(id, `Required skill ${id} could not be resolved. Searched: ${searched.join(", ") || "no roots"}.`);
     }
     if (seenFiles.has(found.path) || seenContent.has(found.sha256)) continue;
     seenFiles.add(found.path);
@@ -59,15 +63,29 @@ export function resolveSkills(refs: readonly string[], roots: readonly SkillRoot
   return out;
 }
 
-/** Workspace and user copies win; only the built-in Lane Manager may use the plugin checkout fallback. */
+/** Workspace and user copies win; only the built-in Lane roles may use the plugin checkout fallback. */
 export async function resolveRoleSkills(
-  refs: readonly string[], roots: readonly SkillRoot[], canonicalLaneManagerRoot?: () => Promise<string>,
+  refs: readonly string[], roots: readonly SkillRoot[], canonicalPluginRoot?: () => Promise<string>,
 ): Promise<ResolvedSkillContent[]> {
-  try { return resolveSkills(refs, roots); }
-  catch (error) {
-    if (!refs.includes("lane-manager") || !canonicalLaneManagerRoot ||
-        (error as { code?: string })?.code !== "skill_missing") throw error;
-    const pluginSkills = path.resolve(await canonicalLaneManagerRoot(), "../../.agents/skills");
-    return resolveSkills(refs, roots, pluginSkills);
+  const out: ResolvedSkillContent[] = [];
+  const seenFiles = new Set<string>();
+  const seenContent = new Set<string>();
+  let pluginSkills: string | undefined;
+  for (const id of new Set(refs)) {
+    let resolved: ResolvedSkillContent[];
+    try { resolved = resolveSkills([id], roots); }
+    catch (error) {
+      const missingBuiltin = error instanceof MissingSkillError && (id === "lane-manager" || id === "lane-dev");
+      if (!missingBuiltin || !canonicalPluginRoot) throw error;
+      pluginSkills ??= path.resolve(await canonicalPluginRoot(), "../../.agents/skills");
+      resolved = resolveSkills([id], roots, pluginSkills);
+    }
+    for (const skill of resolved) {
+      if (seenFiles.has(skill.path) || seenContent.has(skill.sha256)) continue;
+      seenFiles.add(skill.path);
+      seenContent.add(skill.sha256);
+      out.push(skill);
+    }
   }
+  return out;
 }

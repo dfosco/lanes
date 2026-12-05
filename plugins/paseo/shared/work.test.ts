@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import { start } from "../cli.js";
 import { startWork } from "../server/backend";
+import { setAgentRoleSource } from "../server/agent-role-source";
+import { builtInRoles } from "./agent-roles";
 import { branchName, branchPrefix, defaultProvider, executionFor, executionForManagers, matchesWorkspace, promptFor, type AgentInfo, type WorkspaceInfo } from "./work";
 
 const task = { kind: "task" as const, ref: "#alice#g001#t01", title: "Write tests" };
@@ -144,6 +146,14 @@ describe("generated work execution contexts", () => {
       run("init", "--skills-scope", "project");
       run("goal", "create", JSON.stringify({ title: "Local goal" }));
       run("task", "create", "g1", JSON.stringify({ title: "Local task" }));
+      setAgentRoleSource({ read: async () => ({ status: "ready", revision: "test", values: { roles: builtInRoles() } }) });
+      const laneDevSkillFile = fs.realpathSync(path.join(root, ".agents", "skills", "lane-dev", "SKILL.md"));
+      const laneDevSkill = fs.readFileSync(laneDevSkillFile, "utf8").trim();
+      const driver = { invokePluginRpc: async (_plugin: string, _method: string, input: any) => ({
+        role: { id: input.roleId, name: "Lane Dev", revision: 1 }, source: "manual", selectedIndex: null,
+        config: { ...input.agentConfig, systemPrompt: `[Lanes role: lane-dev r1] Lane Dev\n\n## Skill: lane-dev (${laneDevSkillFile})\n\n${laneDevSkill}` },
+        prompt: input.workPrompt, composition: { instructions: false, marker: "[Lanes role: lane-dev r1]", delivery: "system_prompt", skills: [] }, attempts: [],
+      }) };
       const createAgent = vi.fn(async (_options: any) => ({ id: "dev-agent", workspaceId: "w1" }));
       const createWorkspace = vi.fn(async (_options: any) => ({ id: "new-workspace" }));
       const paseo: any = {
@@ -167,18 +177,20 @@ describe("generated work execution contexts", () => {
       for (const target of targets) {
         const expectedPrompt = promptFor(target);
         const options = { project: root, ref: target.ref, provider: "codex/model", workspace: "w1", features: [] };
-        const preview = await start(paseo, { ...options, "dry-run": true });
+        const preview = await start(paseo, { ...options, "dry-run": true }, driver);
         expect(preview.prompt).toBe(expectedPrompt);
+        expect(preview.config.systemPrompt).toContain(laneDevSkill);
         expect(createAgent).not.toHaveBeenCalled();
-        await start(paseo, options);
+        await start(paseo, options, driver);
         await startWork(paseo, { agent: "codex/model", featureValues: {} } as any, {
           projectId: "p1", ref: target.ref, mode: "agent", workspaceId: "w1",
+          agentConfig: { provider: "codex/model", modeId: "full-access", featureValues: {} } as any,
         });
         expect(createAgent).toHaveBeenCalledTimes(2);
         for (const [created] of createAgent.mock.calls) {
           expect(created).toMatchObject({
             prompt: expectedPrompt,
-            config: { provider: "codex/model", modeId: "full-access" },
+            config: { provider: "codex/model", modeId: "full-access", systemPrompt: expect.stringContaining(laneDevSkill) },
             labels: { "clips.ref": target.ref, "clips.projectId": "p1", "clips.kind": target.kind },
           });
         }
@@ -190,6 +202,7 @@ describe("generated work execution contexts", () => {
         createAgent.mockClear();
       }
     } finally {
+      setAgentRoleSource(null);
       for (const [key, value] of Object.entries(previous)) {
         if (value === undefined) delete process.env[key]; else process.env[key] = value;
       }

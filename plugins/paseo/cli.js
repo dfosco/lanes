@@ -377,8 +377,7 @@ async function startUnlocked(client, options, driver) {
   const target = findTarget(board, ref);
   if (!target) fail(`Lanes reference ${ref} does not exist in ${root}.`);
   const explicitRole = Boolean(options.role);
-  const role = options.role ?? (target.kind === "lane" ? "lane-manager" : !agent ? "lane-dev" : undefined);
-  if (!role && !agent?.includes("/")) fail("start requires an exact --provider <provider/model> value, or a plugin-owned role.");
+  const role = options.role ?? (target.kind === "lane" ? "lane-manager" : "lane-dev");
   if (explicitRole && options.speed) fail("--speed is not supported with --role; pass the provider feature with --feature id=value.");
   if (role && !agent && (options.thinking || options.mode || options.permission || options.features?.length)) {
     fail("Model-specific --thinking, --mode, --permission and --feature options require --provider when using a role. Omit them to use the saved role Routing policy.");
@@ -391,7 +390,7 @@ async function startUnlocked(client, options, driver) {
     assertUnclaimed(managerClaim);
     if (!options["host-id"]?.trim()) fail("Lane manager starts require --host-id <observed-host-id>, including --dry-run. Use the same observed Paseo host ID as the app, never a URL or hostname guess.");
   }
-  const manual = agent && (!role || (target.kind === "lane" && !explicitRole))
+  const manual = agent && !explicitRole
     ? await manualLaunch(client, root, options, target, agent) : null;
   const projectIds = await clipsProjectIds(client, root);
   const { config, prompt, roleResolution } = role
