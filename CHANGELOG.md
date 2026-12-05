@@ -1,5 +1,14 @@
 # Lanes
 
+## 3.0.2
+
+- Keep Paseo manager and worker titles aligned with task transitions.
+- Route Paseo starts through saved role policy, including Lane Dev worker
+  launches, and deliver Lane Manager and worker guidance across launch paths.
+- Clarify Lane Task context ownership and add focused SigMap guidance to Lane
+  roles.
+- Polish the workspace manager panel.
+
 ## 3.0.1
 
 - Resolve the Paseo CLI from desktop daemon environments with a reduced `PATH`.
