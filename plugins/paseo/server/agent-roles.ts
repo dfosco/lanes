@@ -1,3 +1,4 @@
+import type { PaseoProviderUsageResult } from "@getpaseo/client";
 import type { PluginHandlerContext } from "@getpaseo/plugin/server";
 import {
   AgentRoleError, composeRoleSystemPrompt, responsibilityType, roleMarker,
@@ -33,27 +34,33 @@ export class AgentRoleResolutionError extends Error {
 }
 
 const text = (error: unknown) => error instanceof Error ? error.message : String(error);
-const MAX_USAGE_AGE_MS = 30 * 60_000;
+const MAX_USAGE_AGE_MS = 3 * 60_000;
 
-/** Return an evidence-based provider usage value. Missing, malformed, and stale data are unknown. */
-export async function readProviderUsage(paseo: Paseo, providerId: string): Promise<{ usedPct: number } | { reason: string }> {
-  const usageApi = (paseo.providers as unknown as { listUsage?: () => Promise<unknown> }).listUsage;
-  if (!usageApi) return { reason: "This Paseo host does not expose provider usage." };
-  let report: any;
-  try { report = await usageApi.call(paseo.providers); }
+export async function readProviderUsage(paseo: Paseo): Promise<PaseoProviderUsageResult | { reason: string }> {
+  if (!paseo.providers.listUsage) return { reason: "This Paseo host does not expose provider usage." };
+  try { return await paseo.providers.listUsage(); }
   catch (error) { return { reason: `Paseo usage report failed: ${text(error)}` }; }
-  const provider = report?.providers?.find((item: any) => item.providerId === providerId);
-  if (!provider || provider.status !== "available") return { reason: `Paseo has no available usage report for ${providerId}.` };
+}
+
+export function quotaForRoute(report: Awaited<ReturnType<typeof readProviderUsage>>, providerId: string, modelId: string) {
+  if ("reason" in report) return report;
+  // Paseo publishes GLM Coding Plan usage separately from the OpenCode runtime.
+  const source = providerId === "opencode" && modelId.startsWith("glm/") ? "glm" : providerId;
+  const matches = report.providers?.filter((item) => item.providerId === source);
+  const provider = matches?.length === 1 ? matches[0] : undefined;
+  if (!provider || provider.status !== "available") return { reason: `Paseo has no unambiguous available usage report for ${source}.` };
   const fetchedAt = Date.parse(provider.fetchedAt ?? report.fetchedAt ?? "");
   const age = Date.now() - fetchedAt;
   if (!Number.isFinite(fetchedAt) || age < -60_000 || age > MAX_USAGE_AGE_MS) {
-    return { reason: `Paseo usage report for ${providerId} is missing or stale.` };
+    return { reason: `Paseo usage report for ${source} is missing or older than three minutes. Refresh Paseo usage before retrying.` };
   }
-  const values = Array.isArray(provider.windows) ? provider.windows.map((window: any) => window.usedPct) : [];
-  if (!values.length || values.some((value: unknown) => typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 100)) {
-    return { reason: `Paseo usage report for ${providerId} has no valid quota windows.` };
+  const windows = provider.windows ?? [];
+  const values = windows.map((window) => window.usedPct)
+    .filter((value): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100);
+  if (!values.length || values.length !== windows.length) {
+    return { reason: `Paseo usage report for ${source} has no complete set of valid quota windows.` };
   }
-  return { usedPct: Math.max(...values) };
+  return { usedPct: Math.max(...values), source };
 }
 
 export type ResolveDeps = {
@@ -119,7 +126,7 @@ export async function resolveRoleLaunch(deps: ResolveDeps): Promise<RoleResoluti
 
   const snapshot = (await deps.paseo.providers.snapshot({ cwd: deps.cwd })).entries;
   const attempts: RoleAttempt[] = [];
-  const usage = new Map<string, Awaited<ReturnType<typeof readProviderUsage>>>();
+  let usage: Awaited<ReturnType<typeof readProviderUsage>> | undefined;
   for (const [index, route] of deps.routes.entries()) {
     const skip = (code: RoleAttempt["code"], message: string) => {
       attempts.push({ index, agent: route.agent, code, message });
@@ -131,14 +138,10 @@ export async function resolveRoleLaunch(deps: ResolveDeps): Promise<RoleResoluti
     if (!entry || entry.status !== "ready" || entry.enabled === false) {
       skip("provider_unavailable", `Provider ${providerId} is not ready on this host.`); continue;
     }
-    let providerQuota = usage.get(providerId);
-    if (!providerQuota) {
-      providerQuota = await readProviderUsage(deps.paseo, providerId);
-      usage.set(providerId, providerQuota);
-    }
+    const providerQuota = quotaForRoute(usage ??= await readProviderUsage(deps.paseo), providerId, modelId);
     if ("reason" in providerQuota) { skip("quota_unknown", providerQuota.reason); continue; }
     if (providerQuota.usedPct >= deps.handoffThreshold) {
-      skip("quota_handoff", `${providerId} usage is ${providerQuota.usedPct}%, at or above the ${deps.handoffThreshold}% handoff threshold.`);
+      skip("quota_handoff", `${providerQuota.source} usage is ${providerQuota.usedPct}%, at or above the ${deps.handoffThreshold}% handoff threshold.`);
       continue;
     }
     const model = entry.models?.find((item) => item.id === modelId && item.isSelectable !== false);

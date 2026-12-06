@@ -849,6 +849,13 @@ provider/model override, discover that model's supported `--thinking` values
 before choosing an effort; for manual fallback, use the discovered `--thinking`
 values instead of assuming an effort ID.
 
+Do not use a raw creation command to bypass the automatic quota preflight.
+If the routed launcher is unavailable, refresh the host usage reports and check
+the applicable quota for each configured candidate in order **before** creating
+anything. Do not probe a candidate by starting a worker. If none has verified
+headroom, keep the work pending. After creation, report startup only after
+native readback confirms execution; a returned agent ID alone means created.
+
 Inspect supported host capabilities and existing agents. When the optional
 Lanes Paseo plugin's agent-role registry is installed, a role may supply launch
 candidates and role guidance (see

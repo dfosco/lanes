@@ -16,7 +16,7 @@ const modes = [
 function fakePaseo(options: {
   ready?: string[];
   models?: Record<string, string[]>;
-  usage?: Record<string, number> | null;
+  usage?: Record<string, number | number[]> | null;
   fetchedAt?: string;
 } = {}) {
   const ready = options.ready ?? ["claude", "codex"];
@@ -37,9 +37,10 @@ function fakePaseo(options: {
       listModes: vi.fn(async () => ({ modes })),
       listUsage: vi.fn(async () => ({
         fetchedAt: options.fetchedAt ?? new Date().toISOString(),
-        providers: options.usage === null ? [] : Object.keys(models).map((providerId) => ({
+        providers: options.usage === null ? [] : Object.entries(options.usage
+          ?? Object.fromEntries(Object.keys(models).map((providerId) => [providerId, 10]))).map(([providerId, usage]) => ({
           providerId, status: "available", fetchedAt: options.fetchedAt ?? new Date().toISOString(),
-          windows: [{ usedPct: options.usage?.[providerId] ?? 10 }],
+          windows: [usage].flat().map((usedPct) => ({ usedPct })),
         })),
       })),
     },
@@ -119,6 +120,23 @@ describe("ordered route resolution", () => {
     const future = await resolve(fakePaseo({ fetchedAt: new Date(Date.now() + 5 * 60_000).toISOString() }), [role()]).catch((error) => error);
     expect(future).toBeInstanceOf(AgentRoleResolutionError);
     expect(future.attempts[0]).toMatchObject({ code: "quota_unknown" });
+  });
+
+  it("uses the GLM report for OpenCode GLM only, then tries the next ranked route before configuring a launch", async () => {
+    const models = { opencode: ["glm/glm-5.3-flash", "other/model"], codex: ["gpt-6-luna"] };
+    const paseo = fakePaseo({ ready: Object.keys(models), models, usage: { glm: [100, 80], codex: [4, 71] } });
+    const result = await resolve(paseo, [role()], { routes: [
+      { agent: "opencode/glm/glm-5.3-flash" },
+      { agent: "opencode/other/model" },
+      { agent: "codex/gpt-6-luna" },
+    ] });
+    expect(result.config.provider).toBe("codex/gpt-6-luna");
+    expect(result.attempts).toMatchObject([
+      { code: "quota_handoff", message: expect.stringContaining("glm usage is 100%") },
+      { code: "quota_unknown", message: expect.stringContaining("for opencode") },
+      { code: "selected" },
+    ]);
+    expect(paseo.providers.listUsage).toHaveBeenCalledOnce();
   });
 
   it("reports crossed warning thresholds in selected route diagnostics", async () => {

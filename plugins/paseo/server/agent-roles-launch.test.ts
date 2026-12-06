@@ -358,6 +358,13 @@ describe("role launches through the backend", () => {
 
   it("applies the same quota guard to ordinary Lane Dev auto-routing, while explicit overrides remain deliberate", async () => {
     setRoles(builtInRoles());
+    const fallback = fakePaseo(root, { usedPct: 99, codexUsedPct: 71 });
+    await expect(startWork(fallback.paseo, preferences.schema.parse({}), {
+      projectId: "p1", ref: target, mode: "agent",
+    })).resolves.toMatchObject({ agent: "codex/gpt-6-luna" });
+    expect(fallback.agentCreate).toHaveBeenCalledOnce();
+    expect(fallback.agentCreate.mock.calls[0][0].config.provider).toBe("codex/gpt-6-luna");
+
     const blocked = fakePaseo(root, { usedPct: 99, codexUsedPct: 99 });
     await expect(startWork(blocked.paseo, preferences.schema.parse({}), {
       projectId: "p1", ref: target, mode: "agent",
@@ -391,7 +398,7 @@ describe("role launches through the backend", () => {
       .rejects.toThrow(/quota_unknown/);
     expect(workspaceCreate).not.toHaveBeenCalled();
 
-    const stale = fakePaseo(root, { usedPct: 10, fetchedAt: new Date(NOW - 31 * 60_000).toISOString() });
+    const stale = fakePaseo(root, { usedPct: 10, fetchedAt: new Date(NOW - 3 * 60_000 - 1).toISOString() });
     await expect(startWork(stale.paseo, preferences.schema.parse({}), { projectId: "p1", ref: target, mode: "agent", roleId: "design-engineer" }))
       .rejects.toThrow(/quota_unknown/);
     const future = fakePaseo(root, { usedPct: 10, fetchedAt: new Date(NOW + 5 * 60_000).toISOString() });

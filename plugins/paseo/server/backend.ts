@@ -3,7 +3,7 @@ import fs from "node:fs";
 import { findClips, findClipsSourceRoot, type ClipsCommand as Cli } from "./clips-cli";
 import { assertUnclaimed, launchLaneManager } from "./lane-managers";
 import { acquireLaunchLock } from "./launch-lock";
-import { readProviderUsage, resolveRoleLaunch, type RoleRoute } from "./agent-roles";
+import { quotaForRoute, readProviderUsage, resolveRoleLaunch, type RoleRoute } from "./agent-roles";
 import { loadAgentRoles } from "./agent-role-source";
 import { responsibilityType, type AgentRoleDefinition, type RoleResolution } from "../shared/agent-roles";
 import type { ManagerClaim } from "./lane-managers";
@@ -736,20 +736,25 @@ async function agentConfiguration(
     if (useRoutingPolicy) {
       const policy = await readModelRoutingPolicy(paseo);
       const routeConfigured = (policy.modelOrder[routingKeyForRole(role)] ?? []).length > 0 || policy.providerOrder.length > 0;
-      const quotaBlocked: string[] = [];
-      for (const route of orderedRoleRoutes(policy, role)) {
-        const provider = route.provider;
-        if (routeConfigured) {
-          const usage = await readProviderUsage(paseo, provider);
-          if ("reason" in usage) { quotaBlocked.push(`${provider}: ${usage.reason}`); continue; }
-          if (usage.usedPct >= policy.handoffThreshold) {
-            quotaBlocked.push(`${provider}: ${usage.usedPct}% used (handoff threshold ${policy.handoffThreshold}%).`);
-            continue;
-          }
+      const quotaBlocked = new Set<string>();
+      let usageReport: Awaited<ReturnType<typeof readProviderUsage>> | undefined;
+      const quotaAllows = async (provider: string, model: string) => {
+        if (!routeConfigured) return true;
+        const usage = quotaForRoute(usageReport ??= await readProviderUsage(paseo), provider, model);
+        if ("reason" in usage) {
+          quotaBlocked.add(usage.reason);
+          return false;
         }
-        for (const modelId of route.models) {
+        if (usage.usedPct >= policy.handoffThreshold) {
+          quotaBlocked.add(`${usage.source}: ${usage.usedPct}% used (handoff threshold ${policy.handoffThreshold}%).`);
+          return false;
+        }
+        return true;
+      };
+      for (const { provider, models } of orderedRoleRoutes(policy, role)) {
+        for (const modelId of models) {
           const agent = await modelAgent(paseo, modelId, provider);
-          if (!agent) continue;
+          if (!agent || !await quotaAllows(provider, modelId)) continue;
           const defaults = await readRoleModelDefaults(paseo, role, preferences, {
             provider, projectId, legacyDisabled: rolePreferences.legacyModelMigrated,
           });
@@ -765,10 +770,13 @@ async function agentConfiguration(
         const candidate = await readRoleModelDefaults(paseo, role, preferences, {
           provider, projectId, legacyDisabled: rolePreferences.legacyModelMigrated,
         });
-        if (candidate.agent) { roleDefaults = candidate; break; }
+        if (candidate.agent?.startsWith(`${provider}/`) && await quotaAllows(provider, candidate.model)) {
+          roleDefaults = candidate;
+          break;
+        }
       }
-      if (!roleDefaults && quotaBlocked.length) {
-        throw new Error(`No automatic ${role} route has fresh usage below the handoff threshold. ${quotaBlocked.join(" ")}`);
+      if (!roleDefaults && quotaBlocked.size) {
+        throw new Error(`No automatic ${role} route has fresh usage below the handoff threshold. ${[...quotaBlocked].join(" ")}`);
       }
     }
     roleDefaults ??= await readRoleModelDefaults(paseo, role, preferences, {
@@ -845,8 +853,22 @@ export async function roleLaunch(paseo: Paseo, prefs: Preferences, input: {
   const defaultsRole: AgentRole = selectedRole && responsibilityType(selectedRole) === "planner" ? "manager" : "dev";
   const automaticRoutingKey = input.roleId === "lane-manager" || input.roleId === "lane-dev" ? undefined : input.roleId;
   const policy = await readModelRoutingPolicy(paseo);
-  const routes: RoleRoute[] = roleRouteAgents(policy, input.roleId);
+  let routes: RoleRoute[] = roleRouteAgents(policy, input.roleId);
   const roleModelOrder = policy.modelOrder[routingKeyForRole(input.roleId)] ?? [];
+  if (!input.agentConfig && automaticRoutingKey === undefined && routes.length) {
+    const ranked = routes;
+    routes = [];
+    for (const { provider, models } of orderedRoleRoutes(policy, input.roleId)) {
+      if (models.length) {
+        routes.push(...ranked.filter(({ agent }) => agent.startsWith(`${provider}/`)));
+      } else {
+        const defaults = await readRoleModelDefaults(paseo, defaultsRole, prefs, {
+          provider, projectId: input.projectId, legacyDisabled: prefs.roles[defaultsRole].legacyModelMigrated,
+        });
+        if (defaults.agent?.startsWith(`${provider}/`)) routes.push({ agent: defaults.agent });
+      }
+    }
+  }
   return resolveRoleLaunch({
     paseo, roles, roleId: input.roleId, cwd: input.root, routes,
     canonicalPluginRoot: () => findClipsSourceRoot(paseo),
