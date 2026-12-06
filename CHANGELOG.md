@@ -1,5 +1,15 @@
 # Lanes
 
+## 3.1.0
+
+- Check Paseo's provider quotas before starting workers, try configured
+  fallbacks in order, and leave work pending if none has verified headroom.
+  OpenCode GLM workers use the GLM Coding Plan report.
+- Store model routing policy in a dedicated user JSON file, while keeping
+  existing configuration readable.
+- Continue a Lane Manager in the same workspace on an eligible provider
+  using the saved routing policy and a checkpoint.
+
 ## 3.0.2
 
 - Keep Paseo manager and worker titles aligned with task transitions.
