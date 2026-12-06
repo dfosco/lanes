@@ -27,9 +27,35 @@ Read every applicable quota window (five-hour, weekly, monthly and model-scoped)
 
 At each new work phase and meaningful active-Task boundary, refresh usage, compare against the saved thresholds and notify the user at each newly crossed warning level. Before a delegated launch, check quota headroom for the selected provider. Select the next eligible configured fallback that supports the required agent role, tools, permissions, model capabilities and task constraints. Never silently switch to an unapproved paid provider or bypass explicit provider restrictions. Consider remaining quota, user speed/cost preference and the ordered model/effort choices. If none qualifies, report the blocker and stop new dispatches. The settings UI and policy file do not create a background monitor: notices occur when an agent or user-triggered refresh actually checks usage.
 
-## Managed continuation
+## Boundary checks and managed continuation
 
-Provider changes require a new Paseo agent session; do not attempt an in-place provider mutation. For an active dev:
+This is boundary-triggered correction, not background monitoring. At the start of a work phase and before dispatch, refresh the durable policy and Paseo usage for the manager and relevant dev providers. Compare the maximum reliable quota window with the user's thresholds. Correct a same-provider model or effort mismatch through a supported runtime API when the exact host exposes one — on a Paseo host, the `update_agent` MCP tool with `{ agentId, settings: { model, thinkingOptionId } }`, verified by a `get_agent_status` readback — and see [model routing](model-routing.md#both-roles-reasoning-self-assessment) for the checked-in SDK limitation. Unknown, stale or failed evidence blocks automatic route selection and must be reported.
+
+For Lane Manager continuity, reuse the plugin's `lane-environment.continueManager` protocol so the checkpoint, workspace manager association, successor title and native readbacks remain together. Prepare a durable text checkpoint with the current Lane/Goal/Task refs and revisions, decisions, current manager ID, each current worker ID and workspace, worker status and active write state, changed files, and next action. Do not replace worker IDs or bindings in the checkpoint. The successor is a new session in the same workspace; its role configuration is resolved by the existing ranked role launch resolver, including quota, model, permission and feature checks. The old manager must be idle before continuation. The plugin creates the successor idle, verifies its workspace and selected provider/model where Paseo exposes those fields, promotes the workspace manager association, and then sends the checkpoint. In routed mode it does not start a demotion-only turn on the provider being exited; the saved manager association and former-manager title convey the change. The workspace manager association is advisory runtime metadata, not a Lane claim, Task owner update or acceptance.
+
+The same flow is operable from the checkout CLI:
+
+```sh
+node plugins/paseo/cli.js continue-manager --manager '<observed-current-manager-id>' \
+  --workspace '<observed-workspace-id>' --checkpoint-file /absolute/checkpoint.md \
+  --route-policy --expected-revision <observed-environment-revision>
+```
+
+`--route-policy` selects through the current user policy; without it, continuation keeps the old provider/model. The command refuses an active or input-blocked manager. Write the checkpoint first, let the current turn and its writes finish, then invoke from the host/CLI. The current SDK does not expose background-write inspection to the plugin, so manually ensure no background tool or process still writes to the shared workspace. A failed successor readback or checkpoint delivery keeps or restores the previous manager association and records the failed continuation for retry. A manager handoff changes only the workspace manager association; it does not rewrite Lane claims or the identities of existing workers.
+
+At the policy threshold, the current manager prepares its own continuation proactively instead of waiting to be replaced: write the checkpoint file, end the current turn without new writes, and arrange the invocation below. A turn that ends the manager's session cannot itself run the later command, so the invocation needs a durable helper — a process that actually outlives end of turn, such as a host-owned terminal or the host's automation primitive. Where one exists, chain the wait and the command in that helper and verify each step:
+
+```sh
+paseo wait --json --timeout 900 '<observed-current-manager-id>'
+# Verify the returned status is idle and no background write is still running, then:
+node plugins/paseo/cli.js continue-manager --manager '<observed-current-manager-id>' \
+  --workspace '<observed-workspace-id>' --checkpoint-file /absolute/checkpoint.md \
+  --route-policy --expected-revision <observed-environment-revision>
+```
+
+`paseo wait` returns as soon as the agent reports idle; it does not inspect background tool processes, so confirm writes settled before continuing. Do not assume an ordinary shell command, in-turn background job, or sub-agent survives the manager's end of turn. If the harness offers no durable helper, preserve the checkpoint file and ask the host or user to run the exact `continue-manager` command after the turn ends. This stays boundary-triggered: do not schedule recurring checks, and do not claim a periodic monitor exists.
+
+Provider changes for an active dev require a manager-mediated, checkpointed continuation; do not treat a model update or interrupted turn as provider failover. For an active dev:
 1. Detect threshold at a safe boundary or receive a quota-refusal signal. Notify the Lane Manager, without treating quota as task completion.
 2. Request a bounded checkpoint and persist the exact Task/Goal context through the existing Lanes handoff record. Capture worktree/branch, current edits, tests, unresolved issues and next action. If the old provider is exhausted, use the last known durable state and inspect actual working-tree changes.
 3. Quiesce the old session and confirm no active writes or external effects remain. Preserve ownership and authorization. Never have two writers active in the same worktree.

@@ -4,7 +4,8 @@ import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   getConfigPath, getConfigValue, getModelPreference, getUserModelPreference, getModelRoutingPolicy, initConfig,
-  readConfig, setConfigValue, setModelPreference, setModelRoutingPolicy, unsetModelPreference, writeConfig,
+  readConfig, readMaterializedUserRoutingPolicy, setConfigValue, setModelPreference, setModelRoutingPolicy,
+  unsetModelPreference, writeConfig,
 } from './config.js';
 
 const roots = [];
@@ -175,7 +176,55 @@ describe('Lane worker configuration', () => {
       expect(getModelRoutingPolicy(root)).toEqual(policy);
       expect(getModelRoutingPolicy(root, { scope: 'user' })).toEqual(policy);
       expect(getUserModelPreference('lane_dev_model', { provider: 'codex' })).toBe('gpt-6-luna');
+      expect(JSON.parse(fs.readFileSync(path.join(userStore, 'model-routing-policy.json'), 'utf8'))).toEqual(policy);
+      expect(JSON.parse(fs.readFileSync(path.join(userStore, 'lanes.config.json'), 'utf8'))).toEqual({
+        provider_model_preferences: { codex: { lane_dev_model: 'gpt-6-luna' } },
+      });
+      expect(fs.existsSync(getConfigPath(root))).toBe(false);
       expect(() => setModelRoutingPolicy({ ...policy, providerOrder: ['codex', 'codex'] }, { scope: 'user' })).toThrow(/unique/);
+    });
+
+    it('materializes a legacy user policy on first read and preserves preferences and the legacy entry', () => {
+      const { root } = workspace(null);
+      const userStore = path.join(root, 'user-store');
+      vi.stubEnv('HOME', root);
+      vi.stubEnv('LANES_HOME', userStore);
+      vi.stubEnv('CLIPS_HOME', '');
+      const policy = { version: 1, providerOrder: ['codex'], modelOrder: { manager: [], dev: [] },
+        reasoningEffortOrder: ['low', 'medium', 'high'], warningThresholds: [80, 90], handoffThreshold: 95 };
+      fs.mkdirSync(userStore, { recursive: true });
+      fs.writeFileSync(path.join(userStore, 'lanes.config.json'), JSON.stringify({
+        provider_model_preferences: { codex: { lane_dev_model: 'codex-model' } },
+        model_routing_policy: policy,
+      }, null, 2));
+
+      expect(readMaterializedUserRoutingPolicy(root)).toEqual({
+        policy, fileMaterialized: true,
+      });
+      expect(JSON.parse(fs.readFileSync(path.join(userStore, 'model-routing-policy.json'), 'utf8'))).toEqual(policy);
+      expect(JSON.parse(fs.readFileSync(path.join(userStore, 'lanes.config.json'), 'utf8'))).toEqual({
+        provider_model_preferences: { codex: { lane_dev_model: 'codex-model' } },
+        model_routing_policy: policy,
+      });
+      expect(getUserModelPreference('lane_dev_model', { provider: 'codex' })).toBe('codex-model');
+    });
+
+    it('degrades a first read to the effective policy when the store is not writable', () => {
+      const { root } = workspace(null);
+      const userStore = path.join(root, 'user-store');
+      vi.stubEnv('HOME', root);
+      vi.stubEnv('LANES_HOME', userStore);
+      vi.stubEnv('CLIPS_HOME', '');
+      fs.mkdirSync(userStore, { recursive: true });
+      fs.chmodSync(userStore, 0o555);
+      try {
+        expect(readMaterializedUserRoutingPolicy(root)).toEqual({
+          policy: expect.objectContaining({ version: 1 }), fileMaterialized: false,
+        });
+        expect(fs.existsSync(path.join(userStore, 'model-routing-policy.json'))).toBe(false);
+      } finally {
+        fs.chmodSync(userStore, 0o755);
+      }
     });
 
     it('round-trips custom role orders and per-role efforts without leaking them between scopes', () => {
@@ -199,6 +248,7 @@ describe('Lane worker configuration', () => {
       expect(getModelRoutingPolicy(root, { scope: 'user' })).toEqual(user);
       expect(JSON.parse(fs.readFileSync(getConfigPath(root), 'utf8')).model_routing_policy.modelOrder['deep-reasoning'])
         .toEqual(['claude/opus']);
+      expect(JSON.parse(fs.readFileSync(path.join(userStore, 'model-routing-policy.json'), 'utf8'))).toEqual(user);
     });
 
     it('rejects invalid custom routing keys and efforts attached to another role order', () => {

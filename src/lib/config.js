@@ -42,6 +42,7 @@ export const MODEL_PREFERENCE_DEFAULTS = {
 
 export const MODEL_PREFERENCE_KEYS = Object.keys(MODEL_PREFERENCE_DEFAULTS);
 export const MODEL_ROUTING_POLICY_KEY = 'model_routing_policy';
+export const MODEL_ROUTING_POLICY_FILE = 'model-routing-policy.json';
 const ROUTING_KEY_PATTERN = /^[a-z0-9][a-z0-9-]{0,47}$/;
 export const DEFAULT_MODEL_ROUTING_POLICY = Object.freeze({
   version: 1,
@@ -60,6 +61,10 @@ function modelPreferencePath(scope, repoRoot) {
   if (scope === 'user') return configPathIn(getUserStoreDir());
   if (scope === 'project') return projectConfigPath(repoRoot);
   throw new Error(`Unknown config scope: ${scope}`);
+}
+
+export function getModelRoutingPolicyPath() {
+  return path.join(getUserStoreDir(), MODEL_ROUTING_POLICY_FILE);
 }
 
 function validateProviderId(provider) {
@@ -204,20 +209,82 @@ export function getModelPreference(key, repoRoot = getRepoRoot(), { provider } =
 }
 
 export function getModelRoutingPolicy(repoRoot, { scope } = {}) {
+  const dedicatedPath = getModelRoutingPolicyPath();
+  const readDedicated = () => {
+    if (!fs.existsSync(dedicatedPath)) return null;
+    try {
+      return validateRoutingPolicy(JSON.parse(fs.readFileSync(dedicatedPath, 'utf8')));
+    } catch (error) {
+      throw new Error(`Could not read discrete user routing policy: ${error.message}`, { cause: error });
+    }
+  };
   if (scope === 'user') {
+    const dedicated = readDedicated();
+    if (dedicated) return dedicated;
     const user = readStoredConfig(modelPreferencePath('user'));
     return Object.hasOwn(user, MODEL_ROUTING_POLICY_KEY)
       ? validateRoutingPolicy(user[MODEL_ROUTING_POLICY_KEY]) : { ...DEFAULT_MODEL_ROUTING_POLICY };
   }
   const project = readStoredConfig(modelPreferencePath('project', repoRoot ?? getRepoRoot()));
   if (Object.hasOwn(project, MODEL_ROUTING_POLICY_KEY)) return validateRoutingPolicy(project[MODEL_ROUTING_POLICY_KEY]);
+  const dedicated = readDedicated();
+  if (dedicated) return dedicated;
   const user = readStoredConfig(modelPreferencePath('user'));
   return Object.hasOwn(user, MODEL_ROUTING_POLICY_KEY)
     ? validateRoutingPolicy(user[MODEL_ROUTING_POLICY_KEY]) : { ...DEFAULT_MODEL_ROUTING_POLICY };
 }
 
+/** Materialize the legacy/default effective policy into its single canonical user file. */
+export function materializeModelRoutingPolicyFile(repoRoot) {
+  const current = getModelRoutingPolicy(repoRoot, { scope: 'user' });
+  const filePath = getModelRoutingPolicyPath();
+  return withRecordLock(filePath, () => {
+    if (fs.existsSync(filePath)) {
+      try { return validateRoutingPolicy(JSON.parse(fs.readFileSync(filePath, 'utf8'))); }
+      catch (error) { throw new Error(`Could not read discrete user routing policy: ${error.message}`, { cause: error }); }
+    }
+    writeConfigFile(filePath, `${JSON.stringify(current, null, 2)}\n`, { createMode: 0o600 });
+    return current;
+  });
+}
+
+/**
+ * Read the effective user policy, materializing the canonical file when the
+ * store is writable. Returns `{ policy, fileMaterialized }`. A plain read
+ * degrades to the legacy/default policy when only the materialization write
+ * fails (for example a read-only store); reading an existing dedicated file
+ * that is invalid still throws, as does an unreadable legacy config.
+ */
+export function readMaterializedUserRoutingPolicy(repoRoot) {
+  const filePath = getModelRoutingPolicyPath();
+  const readDedicated = () => {
+    try { return validateRoutingPolicy(JSON.parse(fs.readFileSync(filePath, 'utf8'))); }
+    catch (error) { throw new Error(`Could not read discrete user routing policy: ${error.message}`, { cause: error }); }
+  };
+  if (fs.existsSync(filePath)) return { policy: readDedicated(), fileMaterialized: false };
+  const current = getModelRoutingPolicy(repoRoot, { scope: 'user' });
+  try {
+    const policy = withRecordLock(filePath, () => {
+      if (fs.existsSync(filePath)) return readDedicated();
+      writeConfigFile(filePath, `${JSON.stringify(current, null, 2)}\n`, { createMode: 0o600 });
+      return current;
+    });
+    return { policy, fileMaterialized: true };
+  } catch (error) {
+    if (!fs.existsSync(filePath)) return { policy: current, fileMaterialized: false };
+    throw error;
+  }
+}
+
 export function setModelRoutingPolicy(value, { scope = 'user', repoRoot } = {}) {
   const policy = validateRoutingPolicy(value);
+  if (scope === 'user') {
+    const dedicated = getModelRoutingPolicyPath();
+    return withRecordLock(dedicated, () => {
+      writeConfigFile(dedicated, `${JSON.stringify(policy, null, 2)}\n`, { createMode: 0o600 });
+      return policy;
+    });
+  }
   const filePath = modelPreferencePath(scope, repoRoot ?? (scope === 'project' ? getRepoRoot() : undefined));
   return withRecordLock(filePath, () => {
     const config = readStoredConfig(filePath);

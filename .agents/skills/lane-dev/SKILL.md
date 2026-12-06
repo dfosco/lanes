@@ -30,7 +30,7 @@ manager contact. Do not turn either case into a new management layer.
 
 ## Reasoning self-assessment
 
-Follow [model routing and reasoning policy](../lanes/references/model-routing.md) throughout your assigned work. The Lane Manager owns initial model routing; retain the assigned model unless the manager authorizes a different model. Independently adjust only your own reasoning effort at meaningful execution boundaries, based on uncertainty, failures, user speed preference and current phase. Apply changes only through verified host-supported current-session controls, and read back the effective setting. Never assume a skill instruction itself changes the runtime.
+Follow [model routing and reasoning policy](../lanes/references/model-routing.md) throughout your assigned work. The Lane Manager owns initial model routing; retain the assigned model unless the manager authorizes a different model. Independently adjust only your own reasoning effort at meaningful execution boundaries, based on uncertainty, failures, user speed preference and current phase. Apply changes only through verified host-supported current-session controls, and read back the effective setting. Never assume a skill instruction itself changes the runtime. At policy warning thresholds, follow [boundary checks and managed continuation](../lanes/references/provider-failover.md#boundary-checks-and-managed-continuation): report to the manager at safe boundaries and support a checkpointed continuation; do not self-replace your session or claim a monitor exists.
 
 
 ## Default output and explicit overrides

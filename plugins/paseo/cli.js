@@ -24,6 +24,7 @@ Usage:
   node plugins/paseo/cli.js resources --manager <agent-id> [--action status|reserve|report|release] [--watch]
   node plugins/paseo/cli.js handoff --manager <agent-id> --agent <dev-id> --context-file <path> [--reason completed|resource_warning|resource_critical|reassignment]
   node plugins/paseo/cli.js fold --manager <agent-id> --agent <dev-id> [--handoff-id <uuid>]
+  node plugins/paseo/cli.js continue-manager --manager <agent-id> --workspace <id> --checkpoint-file <path> [--route-policy] [--expected-revision <n>]
 
 Resource channel:
   --count <N> --request-id <id>  Reserve measured headroom (shared across managers)
@@ -65,7 +66,7 @@ function parseArgs(argv) {
   while (argv.length) {
     const flag = argv.shift();
     if (flag === "--help" || flag === "-h") return { command: "help", options };
-    if (flag === "--json" || flag === "--dry-run" || flag === "--watch") {
+    if (flag === "--json" || flag === "--dry-run" || flag === "--watch" || flag === "--route-policy") {
       options[flag.slice(2)] = true;
       continue;
     }
@@ -518,13 +519,37 @@ export async function resourceCommand(driver, command, options) {
   return driver.invokePluginRpc(runtimePluginId, method, input);
 }
 
+/** Use the plugin's checkpointed, same-workspace manager-continuation protocol. */
+export async function continueManagerCommand(driver, options) {
+  if (options.watch) fail("continue-manager is a one-shot mutating command and does not support --watch.");
+  const managerId = options.manager?.trim();
+  const workspaceId = options.workspace?.trim();
+  if (!managerId) fail("continue-manager requires --manager <observed-current-manager-id>.");
+  if (!workspaceId) fail("continue-manager requires --workspace <observed-workspace-id>.");
+  if (!options["checkpoint-file"]) fail("continue-manager requires --checkpoint-file with the latest manager checkpoint.");
+  const checkpoint = readFileSync(path.resolve(options["checkpoint-file"]), "utf8");
+  if (!checkpoint.trim() || checkpoint.length > 64 * 1024) fail("Manager checkpoint must contain 1–65,536 characters.");
+  let expectedRevision;
+  if (options["expected-revision"] !== undefined) {
+    expectedRevision = Number(options["expected-revision"]);
+    if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) fail("--expected-revision must be a nonnegative integer.");
+  }
+  return driver.invokePluginRpc(runtimePluginId, "clips.lane-environment.continue", {
+    workspaceId,
+    fromAgentId: managerId,
+    checkpoint,
+    ...(options["route-policy"] ? { autoRoute: true } : {}),
+    ...(expectedRevision === undefined ? {} : { expectedRevision }),
+  });
+}
+
 async function main() {
   const { command, options } = parseArgs(process.argv.slice(2));
   if (command === "help" || options.help) {
     process.stdout.write(help);
     return;
   }
-  if (!["options", "start", "resources", "handoff", "fold"].includes(command)) fail(`Unknown command ${command}.\n\n${help}`);
+  if (!["options", "start", "resources", "handoff", "fold", "continue-manager"].includes(command)) fail(`Unknown command ${command}.\n\n${help}`);
   const root = path.resolve(options.project ?? process.cwd());
   const url = options.url || process.env.PASEO_WS_URL || "ws://127.0.0.1:6767/ws";
   const driver = new DaemonClient({ url, clientId: `lanes-cli-${randomUUID()}`, clientType: "cli",
@@ -533,10 +558,12 @@ async function main() {
   const client = createPaseoApi(driver);
   await driver.connect();
   try {
-    if (["resources", "handoff", "fold"].includes(command)) {
+    if (["resources", "handoff", "fold", "continue-manager"].includes(command)) {
       let previous;
       do {
-        const result = await resourceCommand(driver, command, options);
+        const result = command === "continue-manager"
+          ? await continueManagerCommand(driver, options)
+          : await resourceCommand(driver, command, options);
         const serialized = JSON.stringify(result);
         if (serialized !== previous) { print(result, true); previous = serialized; }
         if (!options.watch) return;

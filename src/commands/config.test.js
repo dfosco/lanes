@@ -103,11 +103,46 @@ describe('Lane worker limit CLI', () => {
       reasoningEffortOrder: ['low', 'medium', 'high'], warningThresholds: [80, 90], handoffThreshold: 95 });
     expect(run(cwd, '--user', 'model_routing_policy', policy).status).toBe(0);
     expect(JSON.parse(run(cwd, '--user', 'model_routing_policy').stdout)).toEqual(JSON.parse(policy));
-    expect(JSON.parse(fs.readFileSync(userConfig, 'utf8'))).toMatchObject({
+    expect(JSON.parse(fs.readFileSync(path.join(cwd, 'home', 'model-routing-policy.json'), 'utf8'))).toEqual(JSON.parse(policy));
+    expect(JSON.parse(fs.readFileSync(userConfig, 'utf8'))).toEqual({
       provider_model_preferences: { claude: { lane_dev_model: 'claude-model' } },
-      model_routing_policy: JSON.parse(policy),
     });
+    expect(run(cwd, '--user', 'model_routing_policy', '--path').stdout.trim()).toBe(path.join(cwd, 'home', 'model-routing-policy.json'));
     expect(run(cwd, '--user', '--provider', 'claude', 'lane_dev_model', '--unset').status).toBe(0);
+  });
+
+  it('materializes a legacy policy on first user read and degrades a plain read on a read-only store', () => {
+    const cwd = workspace({ git: false });
+    const home = path.join(cwd, 'home');
+    const userConfig = path.join(home, 'lanes.config.json');
+    const dedicated = path.join(home, 'model-routing-policy.json');
+    const policy = { version: 1, providerOrder: ['codex'], modelOrder: { manager: [], dev: [] },
+      reasoningEffortOrder: ['low', 'high'], warningThresholds: [80], handoffThreshold: 90 };
+    fs.mkdirSync(home, { recursive: true });
+    fs.writeFileSync(userConfig, JSON.stringify({
+      provider_model_preferences: { codex: { lane_dev_model: 'codex-model' } },
+      model_routing_policy: policy,
+    }, null, 2));
+
+    expect(JSON.parse(run(cwd, '--user', 'model_routing_policy').stdout)).toEqual(policy);
+    expect(JSON.parse(fs.readFileSync(dedicated, 'utf8'))).toEqual(policy);
+    expect(JSON.parse(fs.readFileSync(userConfig, 'utf8'))).toEqual({
+      provider_model_preferences: { codex: { lane_dev_model: 'codex-model' } },
+      model_routing_policy: policy,
+    });
+
+    fs.rmSync(dedicated);
+    fs.chmodSync(home, 0o555);
+    try {
+      const degraded = run(cwd, '--user', 'model_routing_policy');
+      expect(degraded.status).toBe(0);
+      expect(JSON.parse(degraded.stdout)).toEqual(policy);
+      expect(degraded.stderr).toContain('materialize');
+      expect(fs.existsSync(dedicated)).toBe(false);
+      expect(run(cwd, '--user', 'model_routing_policy', '--path').status).toBe(1);
+    } finally {
+      fs.chmodSync(home, 0o755);
+    }
   });
 
   it('applies project > user > built-in defaults and removes overrides without pinning defaults', () => {

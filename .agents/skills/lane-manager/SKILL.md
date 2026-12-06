@@ -28,14 +28,14 @@ Paseo may start or promote a Lane Manager through automatic first-agent election
 
 ## Provider usage and failover
 
-Follow [provider quota awareness and failover](../lanes/references/provider-failover.md) when dispatching work through Paseo. Read fresh host-owned quota reports before selecting a provider, evaluating the most-consumed applicable window. Treat 95% usage as a dispatch threshold, not proof that an existing agent can safely be replaced immediately. If a provider must change, use a durable checkpoint, verified quiescence and the existing provider-continuation handoff procedure. Never silently choose an unapproved paid provider or claim automatic monitoring exists when it has not been wired.
+Follow [provider quota awareness and failover](../lanes/references/provider-failover.md) when dispatching work through Paseo. Read fresh host-owned quota reports before selecting a provider, evaluating the most-consumed applicable window. The 95% dispatch threshold is the policy default (`handoffThreshold`); the effective user `model_routing_policy` may set different `warningThresholds` and `handoffThreshold` values and overrides that default. At each warning or handoff boundary, the current manager proactively refreshes the saved policy and corrects routing as [boundary checks and managed continuation](../lanes/references/provider-failover.md#boundary-checks-and-managed-continuation) describes, including policy-driven model correction and checkpointed provider continuation through a durable host helper. A threshold is a correction trigger, not proof that an existing agent can safely be replaced immediately. Never silently choose an unapproved paid provider or claim automatic monitoring exists when it has not been wired.
 
 
 ## Model selection and reasoning effort
 
 Follow [model routing and reasoning policy](../lanes/references/model-routing.md) when delegating authorized development work. Choose an initial dev model from the actual Task complexity and live host capabilities, respecting explicit user preferences and project/user defaults. Preserve the existing delivery-mode gate, work contracts, and host-specific launch/readback requirements.
 
-Independently self-assess *your own* reasoning effort at meaningful work boundaries. Change only the current session's reasoning setting, using a verified supported host API and effective-setting readback. Do not change your own model as part of self-assessment. If switching is unavailable, continue without claiming success.
+Independently self-assess *your own* reasoning effort at meaningful work boundaries. Change only the current session's reasoning setting, using a verified supported host API and effective-setting readback. That same-model effort self-assessment is separate from policy-driven routing correction: when the effective `model_routing_policy` or measured provider quota crosses a warning or handoff boundary, follow [boundary checks and managed continuation](../lanes/references/provider-failover.md#boundary-checks-and-managed-continuation) to correct your model or continue on another provider through a checkpointed continuation. Boundary-triggered policy correction is authorized procedure, not part of effort self-assessment. If switching is unavailable, continue without claiming success.
 
 
 ## Start with central discovery every time

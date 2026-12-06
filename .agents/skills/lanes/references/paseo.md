@@ -403,10 +403,17 @@ Verified facts of the committed plugin behavior:
   so do not describe that location as Paseo-guaranteed.
 
 Manager continuation starts a new session in the same workspace and working
-directory, with the checkpoint in its initial prompt. It preserves the workspace,
-and the checkpoint and work references. It is not a native fork, a transcript
-clone or a provider switch, and no fork is detected: the host exposes no fork
-metadata to the plugin.
+directory, with the checkpoint delivered as its first message. It preserves the
+workspace, and the checkpoint and work references. It is not a native fork or a
+transcript clone, and no fork metadata is exposed to the plugin. By default the
+successor keeps the previous manager's provider and model; with the routed
+continuation input (`autoRoute`, also exposed as `continue-manager --route-policy`
+in the checkout CLI), the successor's role configuration is resolved through the
+existing ranked role resolver, so the selected route may be a different provider
+or model. The result reports `selectedRoute` (null when unrouted), a
+`demotionNotice` of `sent`, `failed` or `skipped` (skipped in routed mode, which
+starts no demotion-only turn on the exited provider), and limitations including
+verified readback gaps.
 
 While the Paseo TypeScript SDK agent handle lacks an in-process rename method,
 the public Paseo CLI (`paseo agent update --name <name>`) is available on the

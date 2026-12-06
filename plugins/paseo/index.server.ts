@@ -5,6 +5,7 @@ import { loadAgentRoles } from "./server/agent-role-source";
 import { defaultSkillRoots, resolveRoleSkills } from "./server/agent-skills";
 import { findClipsSourceRoot } from "./server/clips-cli";
 import { registerAgentRoles } from "./server/agent-roles-register";
+import { roleLaunch } from "./server/backend";
 import { createResourceManager } from "./server/resource-manager";
 import { resourceManagerPreferences, resourceManagerStatusRpc } from "./shared/resource-manager";
 import { resourceChannelRpc, resourceFoldRpc, resourceHandoffRpc } from "./shared/resource-channel";
@@ -62,6 +63,19 @@ export default function contribute(server: PluginServerContext) {
       if (!role) throw new Error("The built-in lane-manager role is missing from host role settings; restore it before creating a manager.");
       const skills = await resolveRoleSkills([...new Set([...role.skills, "lane-manager"])], defaultSkillRoots(config.cwd), () => findClipsSourceRoot(paseo));
       return composeRoleSystemPrompt(role, skills, existing);
+    },
+    resolveManagerLaunch: async (paseo, input) => {
+      const state = await settings.read();
+      if (state.status !== "ready") throw new Error(`Lanes preferences are invalid: ${state.error}`);
+      const workspace = await paseo.workspaces.ref(input.workspaceId).refresh();
+      if (!workspace?.projectId) throw new Error(`Paseo workspace ${input.workspaceId} has no verified Lanes project.`);
+      return roleLaunch(paseo, state.values, {
+        root: input.cwd,
+        projectId: workspace.projectId,
+        kind: "manager",
+        roleId: "lane-manager",
+        workPrompt: input.workPrompt,
+      });
     },
   });
   // SDK 0.11.2 first supplies its subprocess-owned API through a hook or RPC.

@@ -170,6 +170,8 @@ export const laneEnvironmentContinueInput = z.object({
   fromAgentId: identity,
   expectedRevision,
   checkpoint: z.string().trim().min(1).max(64 * 1024),
+  /** Resolve the next eligible manager model from the durable user policy at this safe boundary. */
+  autoRoute: z.boolean().default(false),
 }).strict();
 export const laneEnvironmentContinueRpc = defineRpc({
   name: "clips.lane-environment.continue",
@@ -178,9 +180,10 @@ export const laneEnvironmentContinueRpc = defineRpc({
     storeRevision: z.number().int().nonnegative(),
     workspace: laneEnvironmentWorkspaceView,
     newAgentId: z.string(),
-    /** Native limits: the new session is not a fork, transcript clone or provider switch. */
+    selectedRoute: z.object({ provider: z.string(), model: z.string(), reasoningEffort: z.string().nullable() }).nullable().default(null),
+    /** Native limits: the new session is not a fork or transcript clone; provider route is reported separately. */
     limitations: z.array(z.string()),
-    demotionNotice: z.enum(["sent", "failed"]),
+    demotionNotice: z.enum(["sent", "failed", "skipped"]),
     titleApplied: z.boolean().nullable(),
     titleError: z.string().nullable(),
     advisoryTitle: z.string(),

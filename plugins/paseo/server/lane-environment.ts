@@ -34,6 +34,11 @@ export type LaneEnvironmentDependencies = {
   settings: () => Promise<LaneEnvironmentSettings>;
   /** Compose the elected manager role into the create-time system prompt. */
   managerSystemPrompt: (config: { cwd: string; systemPrompt?: string }, paseo: PaseoApi) => Promise<string | undefined>;
+  /** Resolve a checkpointed manager continuation through the existing ranked role launch resolver. */
+  resolveManagerLaunch?: (paseo: PaseoApi, input: { cwd: string; workspaceId: string; workPrompt: string }) => Promise<{
+    config: { provider: string; modeId?: string; thinkingOptionId?: string; featureValues?: Record<string, unknown>; systemPrompt?: string };
+    prompt: string | null;
+  }>;
   /** Public Paseo CLI runner. Injectable so host targeting and rename recovery are testable. */
   runPaseoCli?: (args: readonly string[]) => Promise<string>;
   now?: () => number;
@@ -155,6 +160,8 @@ function parseCliJson(output: string, command: string): unknown {
   try { return JSON.parse(output); }
   catch (error) { throw new EnvironmentError(`Paseo CLI ${command} returned invalid JSON: ${String(error)}`); }
 }
+
+type ManagerRoute = { provider: string; model: string; reasoningEffort: string | null };
 
 type RenameObservation = {
   agent: EnvironmentAgent;
@@ -704,17 +711,38 @@ export function createLaneEnvironment(dependencies: LaneEnvironmentDependencies)
      * after promotion, a verified public CLI call attempts to mark its title as former.
      * Nothing is forked, cloned or moved to another provider.
      */
-    async continueManager(paseo: PaseoApi, input: { workspaceId: string; fromAgentId: string; expectedRevision?: number; checkpoint: string }) {
+    async continueManager(paseo: PaseoApi, input: {
+      workspaceId: string; fromAgentId: string; expectedRevision?: number; checkpoint: string; autoRoute?: boolean;
+    }) {
       const current = await settings();
       const from = await readAgent(paseo, input.fromAgentId);
       if (from.workspaceId !== input.workspaceId) throw new EnvironmentError(`Agent ${input.fromAgentId} is not in workspace ${input.workspaceId}.`);
       if (from.archivedAt) throw new EnvironmentError(`Agent ${input.fromAgentId} is archived; continue from a live manager.`);
-      if (!from.runtimeInfo?.provider) throw new EnvironmentError("The current manager's provider is unknown; continuation needs a known provider and will not switch providers.");
+      // Routed continuation takes its provider from the policy resolver, so only
+      // unrouted continuation needs the previous provider on record.
+      if (!input.autoRoute && !from.runtimeInfo?.provider) {
+        throw new EnvironmentError("The current manager's provider is unknown; unrouted continuation keeps the previous provider and needs it on record.");
+      }
       if (!isQuiescent(from)) throw new EnvironmentError(`Manager ${input.fromAgentId} is still running or waiting; wait for it to become idle before continuing so only one writer is active.`);
-
+      const topic = topicOf(from.title, current) || "Lane";
+      const workPrompt = [
+        `You are continuing Lanes manager coordination for workspace ${input.workspaceId} from session ${input.fromAgentId}.`,
+        "This is a new session started from an explicit checkpoint. It is not a native fork or transcript clone, and the previous transcript is not loaded here.",
+        "Checkpoint from the previous manager:",
+        input.checkpoint,
+        "Verify each reference against the Lanes records before acting. Do not assume decisions that are not in the checkpoint.",
+      ].join("\n\n");
+      let routedLaunch: Awaited<ReturnType<NonNullable<LaneEnvironmentDependencies["resolveManagerLaunch"]>>> | null = null;
+      if (input.autoRoute) {
+        if (!dependencies.resolveManagerLaunch) throw new EnvironmentError("The host cannot resolve a manager continuation through the ranked role resolver.");
+        routedLaunch = await dependencies.resolveManagerLaunch(paseo, { cwd: from.cwd ?? "", workspaceId: input.workspaceId, workPrompt });
+      }
       // Resolve before recording a continuation attempt so missing skill guidance
-      // leaves the current manager and continuation state untouched.
-      const systemPrompt = await dependencies.managerSystemPrompt({ cwd: from.cwd ?? "" }, paseo);
+      // or a route blocked by unavailable/unknown quota leaves the current manager untouched.
+      const systemPrompt = routedLaunch?.config.systemPrompt ?? await dependencies.managerSystemPrompt({ cwd: from.cwd ?? "" }, paseo);
+      if (!isQuiescent(await readAgent(paseo, from.id))) {
+        throw new EnvironmentError(`Manager ${from.id} became active during route resolution; wait for its turn and writes to finish before continuing.`);
+      }
 
       const started = await store.mutate(input.expectedRevision, (state) => {
         const record = state.workspaces[input.workspaceId];
@@ -731,24 +759,27 @@ export function createLaneEnvironment(dependencies: LaneEnvironmentDependencies)
         return { requestId };
       });
 
-      const topic = topicOf(from.title, current) || "Lane";
       const title = composeRoleTitle("lane-manager", topic, current);
-      const provider = from.runtimeInfo.model ? `${from.runtimeInfo.provider}/${from.runtimeInfo.model}` : from.runtimeInfo.provider;
-      const prompt = [
-        `You are continuing Lanes manager coordination for workspace ${input.workspaceId} from session ${input.fromAgentId}.`,
-        "This is a new session started from an explicit checkpoint. It is not a native fork or transcript clone, and the previous transcript is not loaded here.",
-        "Checkpoint from the previous manager:",
-        input.checkpoint,
-        "Verify each reference against the Lanes records before acting. Do not assume decisions that are not in the checkpoint.",
-      ].join("\n\n");
+      // Unrouted mode reaches here only with a known provider (guarded above);
+      // routed mode takes the provider from the resolver and never reads this fallback.
+      const provider = routedLaunch?.config.provider
+        ?? (from.runtimeInfo?.model
+          ? `${from.runtimeInfo.provider}/${from.runtimeInfo.model}`
+          : from.runtimeInfo?.provider ?? "");
+      const selectedRoute = routedLaunch ? {
+        provider: provider.split("/")[0],
+        model: provider.slice(provider.indexOf("/") + 1),
+        reasoningEffort: routedLaunch.config.thinkingOptionId ?? null,
+      } : null;
 
       let created: { id: string };
       try {
         created = await paseo.workspaces.ref(input.workspaceId).agents.create({
           idempotencyKey: started.result.requestId,
-          config: { provider, ...(systemPrompt !== undefined ? { systemPrompt } : {}) },
+          config: routedLaunch
+            ? { ...routedLaunch.config, provider, ...(systemPrompt !== undefined ? { systemPrompt } : {}) }
+            : { provider, ...(systemPrompt !== undefined ? { systemPrompt } : {}) },
           title,
-          prompt,
         });
       } catch (error) {
         await store.mutate(undefined, (state) => {
@@ -758,6 +789,38 @@ export function createLaneEnvironment(dependencies: LaneEnvironmentDependencies)
           }
         });
         throw error;
+      }
+
+      const readbackLimitations: string[] = [];
+      try {
+        const createdSnapshot = await readAgent(paseo, created.id);
+        const expectedCwd = from.cwd ?? "";
+        if (createdSnapshot.workspaceId !== input.workspaceId || !createdSnapshot.cwd ||
+          normalizedDirectory(createdSnapshot.cwd) !== normalizedDirectory(expectedCwd)) {
+          throw new EnvironmentError(`New manager ${created.id} did not read back in the same workspace and directory.`);
+        }
+        if (!isQuiescent(createdSnapshot)) throw new EnvironmentError(`New manager ${created.id} did not remain idle for pre-promotion verification.`);
+        if (selectedRoute) {
+          if (!createdSnapshot.runtimeInfo?.provider || !createdSnapshot.runtimeInfo.model) {
+            readbackLimitations.push("Paseo did not expose the new manager's effective provider/model for readback.");
+          } else if (createdSnapshot.runtimeInfo.provider !== selectedRoute.provider ||
+            createdSnapshot.runtimeInfo.model !== selectedRoute.model) {
+            throw new EnvironmentError(`New manager ${created.id} read back as ${createdSnapshot.runtimeInfo.provider}/${createdSnapshot.runtimeInfo.model}, not the selected policy route ${selectedRoute.provider}/${selectedRoute.model}.`);
+          }
+        }
+        if (!isQuiescent(await readAgent(paseo, from.id))) {
+          throw new EnvironmentError(`Previous manager ${from.id} became active while the continuation was being created; the new session will be archived and the previous manager kept.`);
+        }
+      } catch (error) {
+        let archiveError: unknown;
+        try { await paseo.agents.ref(created.id).archive(); } catch (archiveFailure) { archiveError = archiveFailure; }
+        await store.mutate(undefined, (state) => {
+          const record = state.workspaces[input.workspaceId];
+          if (record?.continuation?.requestId === started.result.requestId) {
+            record.continuation = { ...record.continuation, status: "failed", error: String(error) };
+          }
+        });
+        throw new EnvironmentError(`Manager continuation was not promoted: ${String(error)}${archiveError ? ` New session archival also failed: ${String(archiveError)}` : ""}`);
       }
 
       const finished = await store.mutate(undefined, (state) => {
@@ -773,30 +836,61 @@ export function createLaneEnvironment(dependencies: LaneEnvironmentDependencies)
         throw new EnvironmentError(`Created session ${created.id}, but recording it failed: ${String(error)}. Retry continuation with the same checkpoint to reconcile.`);
       });
 
+      try {
+        // The successor was created idle; a plain send starts its first turn.
+        // Pinned SDK 0.11.2 offers no queued send behavior to wait with.
+        await paseo.agents.ref(created.id).send(routedLaunch?.prompt ?? workPrompt);
+      } catch (error) {
+        let archiveError: unknown;
+        try { await paseo.agents.ref(created.id).archive(); } catch (archiveFailure) { archiveError = archiveFailure; }
+        await store.mutate(undefined, (state) => {
+          const record = state.workspaces[input.workspaceId];
+          if (record?.managerId === created.id) {
+            record.managerId = from.id;
+            record.demoted = record.demoted.filter((entry) => entry.agentId !== from.id);
+            record.continuation = {
+              requestId: started.result.requestId, fromAgentId: from.id, status: "failed",
+              startedAt: now(), error: String(error), toAgentId: created.id,
+            };
+          }
+        });
+        throw new EnvironmentError(`Checkpoint was not delivered to successor ${created.id}; the previous manager association was restored.${archiveError ? ` Successor archival also failed: ${String(archiveError)}` : ""} ${String(error)}`);
+      }
+
       const titleResult = await applyVerifiedAgentTitle(paseo, runCli, {
         agentId: from.id, workspaceId: input.workspaceId, expectedCwd: from.cwd ?? "",
         previousTitle: from.title, requestedTitle: formerManagerTitle(topic), purpose: "Former-manager",
         isStillAllowed: async () => (await store.read()).workspaces[input.workspaceId]?.managerId === created.id,
       });
 
-      let demotionNotice: "sent" | "failed" = "sent";
-      try {
-        await paseo.agents.ref(input.fromAgentId).send(
-          `Lanes manager coordination for this workspace moved to ${created.id}. You are no longer the manager. Stop issuing manager writes and hand off through the Lanes procedure.`,
-        );
-      } catch (error) {
-        demotionNotice = "failed";
-        warn(`[paseo] Could not notify previous manager ${input.fromAgentId}: ${String(error)}`);
+      let demotionNotice: "sent" | "failed" | "skipped" = input.autoRoute ? "skipped" : "sent";
+      if (!input.autoRoute) {
+        try {
+          // Pinned SDK 0.11.2 has no queued send; "steer" joins a turn the
+          // previous manager restarted instead of interrupting it (the daemon
+          // default when the option is omitted).
+          await paseo.agents.ref(input.fromAgentId).send(
+            `Lanes manager coordination for this workspace moved to ${created.id}. You are no longer the manager. Stop issuing manager writes and hand off through the Lanes procedure.`,
+            { activeTurnBehavior: "steer" },
+          );
+        } catch (error) {
+          demotionNotice = "failed";
+          warn(`[paseo] Could not notify previous manager ${input.fromAgentId}: ${String(error)}`);
+        }
       }
 
       return {
         storeRevision: finished.storeRevision,
         workspace: finished.result,
         newAgentId: created.id,
+        selectedRoute,
         demotionNotice,
         limitations: [
           "The new session is not a native fork or transcript clone; history is available only through the checkpoint.",
-          "No provider switch was performed; the new session uses the previous manager's provider and model.",
+          selectedRoute
+            ? `A new session was created on the selected policy route ${selectedRoute.provider}/${selectedRoute.model}; the old session and its transcript remain in place.`
+            : "No provider switch was requested; the new session uses the previous manager's provider and model.",
+          ...readbackLimitations,
           ...(titleResult.applied ? [] : [`The previous manager title was not changed: ${titleResult.error}.`]),
         ],
         titleApplied: titleResult.applied,

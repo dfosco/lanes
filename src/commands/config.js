@@ -2,7 +2,8 @@
 import {
   readConfig, getConfigValue, setConfigValue, DEFAULT_CONFIG, getConfigPath,
   getModelPreference, getUserModelPreference, MODEL_PREFERENCE_KEYS, MODEL_ROUTING_POLICY_KEY,
-  getModelRoutingPolicy, setModelRoutingPolicy, setModelPreference, unsetModelPreference,
+  getModelRoutingPolicy, getModelRoutingPolicyPath, materializeModelRoutingPolicyFile,
+  readMaterializedUserRoutingPolicy, setModelRoutingPolicy, setModelPreference, unsetModelPreference,
 } from '../lib/config.js';
 import { getRepoRoot } from '../lib/core.js';
 import { effectiveProjectId, registerProject } from '../lib/registry.js';
@@ -42,9 +43,11 @@ export function runConfigCommand(args) {
 function runScopedModelConfig(args) {
   let scope = 'project';
   let provider;
+  let showPath = false;
   const positional = [];
   for (let i = 0; i < args.length; i += 1) {
     if (args[i] === '--user') { scope = 'user'; continue; }
+    if (args[i] === '--path') { showPath = true; continue; }
     if (args[i] === '--provider') {
       provider = args[++i];
       if (!provider) throw new Error('--provider requires a provider ID from the host catalog');
@@ -57,9 +60,26 @@ function runScopedModelConfig(args) {
   }
   const [key, value] = positional;
   if (key === MODEL_ROUTING_POLICY_KEY) {
+    if (showPath && (scope !== 'user' || value !== undefined)) {
+      throw new Error('--path is only available when reading the user model_routing_policy');
+    }
     if (provider) throw new Error('model_routing_policy is shared across providers; configure providerOrder inside the policy');
     if (value === undefined) {
-      console.log(JSON.stringify(getModelRoutingPolicy(scope === 'user' ? undefined : getRepoRoot(), { scope: scope === 'user' ? 'user' : undefined }), null, 2));
+      const repoRoot = scope === 'user' ? undefined : getRepoRoot();
+      if (showPath) {
+        materializeModelRoutingPolicyFile();
+        console.log(getModelRoutingPolicyPath());
+        return;
+      }
+      if (scope === 'user') {
+        const { policy, fileMaterialized } = readMaterializedUserRoutingPolicy();
+        if (!fileMaterialized) {
+          console.error(`Note: could not materialize ${getModelRoutingPolicyPath()}; printing the effective legacy/default policy instead.`);
+        }
+        console.log(JSON.stringify(policy, null, 2));
+        return;
+      }
+      console.log(JSON.stringify(getModelRoutingPolicy(repoRoot), null, 2));
       return;
     }
     if (value === '--unset') throw new Error('Clearing model_routing_policy is not supported; set an explicit validated version 1 policy');
@@ -124,6 +144,8 @@ function showHelp() {
                                            Read or set provider-scoped defaults
   lanes config [--user] model_routing_policy [<JSON>]
                                            Read or set routing and usage thresholds
+  lanes config --user model_routing_policy --path
+                                           Materialize and print the canonical user policy file
   lanes config --lane-max-active-agents <N>  Set the per-Lane resource fallback
 
 Provider preferences resolve project provider > project global > user provider > user global > built-in. Built-in values are

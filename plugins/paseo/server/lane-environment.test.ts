@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import type { PaseoApi } from "@getpaseo/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   composeRoleTitle, defaultLaneEnvironmentSettings, enforceRoleTitle, laneEnvironmentSettings, topicOf,
   MAX_AGENT_TITLE_CHARS, type LaneEnvironmentSettings,
@@ -36,11 +36,11 @@ describe("resolvePaseoExecutable", () => {
   });
 });
 
-function fakePaseo(options: { workspaces?: Record<string, string>; agents?: FakeAgent[]; createFails?: boolean; sendFails?: boolean } = {}) {
+function fakePaseo(options: { workspaces?: Record<string, string>; agents?: FakeAgent[]; createFails?: boolean; sendFails?: boolean | string; onCreate?: () => void } = {}) {
   const agents = new Map((options.agents ?? []).map((agent) => [agent.id, { ...agent }]));
   const workspaces = options.workspaces ?? { ws1: "/repo/one", ws2: "/repo/two" };
   const creates: { workspaceId: string; options: Record<string, unknown> }[] = [];
-  const sent: { agentId: string; text: string }[] = [];
+  const sent: { agentId: string; text: string; options?: unknown }[] = [];
   let nextId = 1;
   const paseo = {
     workspaces: {
@@ -54,11 +54,13 @@ function fakePaseo(options: { workspaces?: Record<string, string>; agents?: Fake
             creates.push({ workspaceId, options: createOptions });
             if (options.createFails) throw new Error("create refused");
             const id = `new-${nextId++}`;
-            const config = createOptions.config as { provider: string };
+            const config = createOptions.config as { provider: string; thinkingOptionId?: string };
+            const [provider, model] = config.provider.split("/", 2);
             agents.set(id, {
               id, workspaceId, cwd: workspaces[workspaceId] ?? null, title: (createOptions.title as string) ?? null, archivedAt: null, status: "idle",
-              activeTurn: null, pendingPermissions: [], runtimeInfo: { provider: config.provider },
+              activeTurn: null, pendingPermissions: [], runtimeInfo: { provider, model },
             });
+            options.onCreate?.();
             return { id };
           },
         },
@@ -67,9 +69,10 @@ function fakePaseo(options: { workspaces?: Record<string, string>; agents?: Fake
     agents: {
       ref: (agentId: string) => ({
         refresh: async () => (agents.has(agentId) ? { agent: agents.get(agentId) } : null),
-        send: async (text: string) => {
-          if (options.sendFails) throw new Error("send refused");
-          sent.push({ agentId, text });
+        archive: async () => { const agent = agents.get(agentId); if (agent) agent.archivedAt = "2026-12-06T00:00:00Z"; return { archivedAt: agent?.archivedAt }; },
+        send: async (text: string, sendOptions?: unknown) => {
+          if (options.sendFails === true || options.sendFails === agentId) throw new Error("send refused");
+          sent.push({ agentId, text, ...(sendOptions === undefined ? {} : { options: sendOptions }) });
         },
       }),
     },
@@ -223,6 +226,10 @@ describe("lane environment lifecycle", () => {
     storeFile = path.join(dir, "state.json"),
     runPaseoCli: (args: readonly string[]) => Promise<string> = async () => { throw new Error("test Paseo CLI unavailable"); },
     guidance?: string,
+    resolveManagerLaunch?: (paseo: PaseoApi, input: { cwd: string; workspaceId: string; workPrompt: string }) => Promise<{
+      config: { provider: string; modeId?: string; thinkingOptionId?: string; featureValues?: Record<string, unknown>; systemPrompt?: string };
+      prompt: string | null;
+    }>,
   ) {
     const current = laneEnvironmentSettings.parse({ ...settingsOverrides });
     return createLaneEnvironment({
@@ -232,6 +239,7 @@ describe("lane environment lifecycle", () => {
         if (guidance === "THROW") throw new Error("Lane Manager guidance unavailable");
         return systemPrompt ?? guidance ?? "ROLE GUIDANCE";
       },
+      resolveManagerLaunch,
       runPaseoCli,
       now: () => now,
       randomId: () => `req-${++counter}`,
@@ -634,7 +642,7 @@ describe("lane environment lifecycle", () => {
       pendingPermissions: [], runtimeInfo: { provider: "claude", model: "sonnet" },
     };
     async function withManager(
-      agents: FakeAgent[] = [manager], createFails = false, sendFails = false,
+      agents: FakeAgent[] = [manager], createFails = false, sendFails: boolean | string = false,
       runPaseoCli?: (args: readonly string[]) => Promise<string>,
     ) {
       const fake = fakePaseo({ agents, createFails, sendFails });
@@ -646,21 +654,68 @@ describe("lane environment lifecycle", () => {
 
     it("creates a new session with the checkpoint, promotes it and demotes the old manager", async () => {
       const { env, paseo, creates, sent } = await withManager();
+      sent.length = 0;
       const result = await env.continueManager(paseo, { workspaceId: "ws1", fromAgentId: "m1", checkpoint: "Decisions: X" });
       expect(creates).toHaveLength(1);
       expect(creates[0].workspaceId).toBe("ws1");
       expect(creates[0].options).toMatchObject({ idempotencyKey: "req-1", config: { provider: "claude/sonnet" }, title: "🧭 Ship it" });
       expect((creates[0].options.config as { systemPrompt?: string }).systemPrompt).toContain("ROLE GUIDANCE");
-      expect(String(creates[0].options.prompt)).toContain("Decisions: X");
-      expect(String(creates[0].options.prompt)).not.toContain("ROLE GUIDANCE");
+      expect(creates[0].options).not.toHaveProperty("prompt");
       expect(result.newAgentId).toBe("new-1");
       expect(result.workspace).toMatchObject({ managerId: "new-1", continuation: null });
       expect(result.workspace.demoted.map((entry) => entry.agentId)).toEqual(["m1"]);
       expect(result.demotionNotice).toBe("sent");
       expect(result.titleApplied).toBe(true);
       expect(result.titleError).toBeNull();
-      expect(sent[0].agentId).toBe("m1");
+      expect(sent).toHaveLength(2);
+      expect(sent[0].agentId).toBe("new-1");
+      expect(sent[0].text).toContain("Decisions: X");
+      expect(sent[1].agentId).toBe("m1");
+      expect(sent[1].options).toEqual({ activeTurnBehavior: "steer" });
       expect(result.limitations.join(" ")).toMatch(/not a native fork/);
+    });
+
+    it("resolves policy continuation through the injected ranked role route and avoids a demotion turn", async () => {
+      const fake = fakePaseo({ agents: [manager] });
+      const route = {
+        config: { provider: "codex/gpt-6.1-sol", modeId: "full", thinkingOptionId: "high",
+          featureValues: { fast_mode: false }, systemPrompt: "RANKED MANAGER ROLE" },
+        prompt: "Checkpoint: Decisions X. Worker dev-1 remains assigned.",
+      };
+      const resolver = vi.fn(async () => route);
+      const env = service({}, path.join(dir, "state.json"), titleCli(fake.agents).run, undefined, resolver);
+      await env.onWorkspaceCreated({ id: "ws1" });
+      await env.assignManager(fake.paseo, { workspaceId: "ws1", agentId: "m1" });
+      fake.sent.length = 0;
+      const result = await env.continueManager(fake.paseo, { workspaceId: "ws1", fromAgentId: "m1", checkpoint: "Decisions X", autoRoute: true });
+
+      expect(resolver).toHaveBeenCalledOnce();
+      expect(fake.creates[0]).toMatchObject({ workspaceId: "ws1", options: { config: route.config, title: "🧭 Ship it" } });
+      expect(fake.creates[0].options).not.toHaveProperty("prompt");
+      expect(result.selectedRoute).toEqual({ provider: "codex", model: "gpt-6.1-sol", reasoningEffort: "high" });
+      expect(result.workspace.managerId).toBe("new-1");
+      expect(result.demotionNotice).toBe("skipped");
+      expect(fake.sent).toHaveLength(1);
+      expect(fake.sent[0]).toEqual({ agentId: "new-1", text: route.prompt });
+      expect(result.limitations.join(" ")).toContain("selected policy route codex/gpt-6.1-sol");
+    });
+
+    it("archives the idle successor and keeps the old association if the previous manager becomes active before promotion", async () => {
+      const fake = fakePaseo({ agents: [manager], onCreate: () => {
+        const source = fake.agents.get("m1")!;
+        source.status = "running";
+        source.activeTurn = { id: "turn-2" };
+      } });
+      const env = service({}, path.join(dir, "state.json"), titleCli(fake.agents).run);
+      await env.onWorkspaceCreated({ id: "ws1" });
+      await env.assignManager(fake.paseo, { workspaceId: "ws1", agentId: "m1" });
+      fake.sent.length = 0;
+      await expect(env.continueManager(fake.paseo, { workspaceId: "ws1", fromAgentId: "m1", checkpoint: "Decisions X" }))
+        .rejects.toThrow(/Previous manager.*became active/);
+      const state = await env.status("ws1");
+      expect(state.workspace.managerId).toBe("m1");
+      expect(fake.agents.get("new-1")?.archivedAt).toBeTruthy();
+      expect(fake.sent).toHaveLength(0);
     });
 
     it("does not reserve or create a continuation when manager skill guidance is missing", async () => {
@@ -758,11 +813,30 @@ describe("lane environment lifecycle", () => {
       await expect(env.continueManager(paseo, { workspaceId: "ws1", fromAgentId: "m2", checkpoint: "x" })).rejects.toThrow(/not the current manager/);
     });
 
-    it("refuses to switch providers when the provider is unknown", async () => {
+    it("refuses unrouted continuation when the provider is unknown", async () => {
       const unknown = { ...manager, runtimeInfo: null };
       const { env, paseo, creates } = await withManager([unknown]);
-      await expect(env.continueManager(paseo, { workspaceId: "ws1", fromAgentId: "m1", checkpoint: "x" })).rejects.toThrow(/will not switch providers/);
+      await expect(env.continueManager(paseo, { workspaceId: "ws1", fromAgentId: "m1", checkpoint: "x" })).rejects.toThrow(/unrouted continuation keeps the previous provider/);
       expect(creates).toHaveLength(0);
+    });
+
+    it("routes continuation even when the previous manager's provider is unknown", async () => {
+      const unknown = { ...manager, runtimeInfo: null };
+      const fake = fakePaseo({ agents: [unknown] });
+      const resolver = vi.fn(async () => ({
+        config: { provider: "codex/gpt-6.1-sol", systemPrompt: "RANKED MANAGER ROLE" },
+        prompt: "Checkpoint: Decisions X.",
+      }));
+      const env = service({}, path.join(dir, "state.json"), titleCli(fake.agents).run, undefined, resolver);
+      await env.onWorkspaceCreated({ id: "ws1" });
+      await env.assignManager(fake.paseo, { workspaceId: "ws1", agentId: "m1" });
+      fake.sent.length = 0;
+      const result = await env.continueManager(fake.paseo, { workspaceId: "ws1", fromAgentId: "m1", checkpoint: "Decisions X", autoRoute: true });
+      expect(resolver).toHaveBeenCalledOnce();
+      expect(fake.creates).toHaveLength(1);
+      expect(result.workspace.managerId).toBe("new-1");
+      expect(result.selectedRoute).toEqual({ provider: "codex", model: "gpt-6.1-sol", reasoningEffort: null });
+      expect(fake.sent[0]).toEqual({ agentId: "new-1", text: "Checkpoint: Decisions X." });
     });
 
     it("keeps the old manager and records failure when creation fails", async () => {
@@ -789,7 +863,7 @@ describe("lane environment lifecycle", () => {
     });
 
     it("reports a failed demotion notice without undoing the promotion", async () => {
-      const { env, paseo } = await withManager([manager], false, true);
+      const { env, paseo } = await withManager([manager], false, "m1");
       const result = await env.continueManager(paseo, { workspaceId: "ws1", fromAgentId: "m1", checkpoint: "x" });
       expect(result.demotionNotice).toBe("failed");
       expect(result.workspace.managerId).toBe(result.newAgentId);
