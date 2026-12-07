@@ -54,13 +54,12 @@ export function quotaForRoute(report: Awaited<ReturnType<typeof readProviderUsag
   if (!Number.isFinite(fetchedAt) || age < -60_000 || age > MAX_USAGE_AGE_MS) {
     return { reason: `Paseo usage report for ${source} is missing or older than three minutes. Refresh Paseo usage before retrying.` };
   }
-  const windows = provider.windows ?? [];
-  const values = windows.map((window) => window.usedPct)
-    .filter((value): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100);
-  if (!values.length || values.length !== windows.length) {
-    return { reason: `Paseo usage report for ${source} has no complete set of valid quota windows.` };
+  const windows = provider.windows?.filter((window) => window.id === "five_hour");
+  const usedPct = windows?.length === 1 ? windows[0].usedPct : undefined;
+  if (typeof usedPct !== "number" || !Number.isFinite(usedPct) || usedPct < 0 || usedPct > 100) {
+    return { reason: `Paseo usage report for ${source} has no unambiguous valid five-hour quota window.` };
   }
-  return { usedPct: Math.max(...values), source };
+  return { usedPct, source };
 }
 
 export type ResolveDeps = {
@@ -141,7 +140,7 @@ export async function resolveRoleLaunch(deps: ResolveDeps): Promise<RoleResoluti
     const providerQuota = quotaForRoute(usage ??= await readProviderUsage(deps.paseo), providerId, modelId);
     if ("reason" in providerQuota) { skip("quota_unknown", providerQuota.reason); continue; }
     if (providerQuota.usedPct >= deps.handoffThreshold) {
-      skip("quota_handoff", `${providerQuota.source} usage is ${providerQuota.usedPct}%, at or above the ${deps.handoffThreshold}% handoff threshold.`);
+      skip("quota_handoff", `${providerQuota.source} five-hour usage is ${providerQuota.usedPct}%, at or above the ${deps.handoffThreshold}% handoff threshold.`);
       continue;
     }
     const model = entry.models?.find((item) => item.id === modelId && item.isSelectable !== false);
@@ -160,7 +159,7 @@ export async function resolveRoleLaunch(deps: ResolveDeps): Promise<RoleResoluti
     }
     const warnings = (deps.warningThresholds ?? []).filter((threshold) => providerQuota.usedPct >= threshold);
     const warning = warnings.length
-      ? ` Usage is ${providerQuota.usedPct}%, crossing warning threshold${warnings.length === 1 ? "" : "s"} ${warnings.map((threshold) => `${threshold}%`).join(", ")}.`
+      ? ` Five-hour usage is ${providerQuota.usedPct}%, crossing warning threshold${warnings.length === 1 ? "" : "s"} ${warnings.map((threshold) => `${threshold}%`).join(", ")}.`
       : "";
     attempts.push({ index, agent: route.agent, code: "selected", message: `First eligible entry in the Routing order.${warning}` });
     return finish("routing", config, index, attempts);

@@ -16,7 +16,7 @@ const modes = [
 function fakePaseo(options: {
   ready?: string[];
   models?: Record<string, string[]>;
-  usage?: Record<string, number | number[]> | null;
+  usage?: Record<string, number | (number | null | undefined)[]> | null;
   fetchedAt?: string;
 } = {}) {
   const ready = options.ready ?? ["claude", "codex"];
@@ -40,7 +40,8 @@ function fakePaseo(options: {
         providers: options.usage === null ? [] : Object.entries(options.usage
           ?? Object.fromEntries(Object.keys(models).map((providerId) => [providerId, 10]))).map(([providerId, usage]) => ({
           providerId, status: "available", fetchedAt: options.fetchedAt ?? new Date().toISOString(),
-          windows: [usage].flat().map((usedPct) => ({ usedPct })),
+          windows: [usage].flat().flatMap((usedPct, index) =>
+            usedPct === undefined ? [] : [{ id: index === 0 ? "five_hour" : "weekly", usedPct }]),
         })),
       })),
     },
@@ -89,6 +90,20 @@ describe("ordered route resolution", () => {
     });
   });
 
+  it("uses only the five-hour window for selection and warnings", async () => {
+    const result = await resolve(fakePaseo({ usage: { claude: [22, 96], codex: 12 } }), [role()], {
+      warningThresholds: [80, 90],
+    });
+    expect(result.selectedIndex).toBe(0);
+    expect(result.attempts[0].message).not.toContain("warning");
+  });
+
+  it.each([undefined, null])("does not substitute weekly usage for missing or invalid five-hour data (%s)", async (fiveHour) => {
+    const result = await resolve(fakePaseo({ usage: { claude: [fiveHour, 22], codex: 12 } }), [role()]);
+    expect(result.selectedIndex).toBe(1);
+    expect(result.attempts[0]).toMatchObject({ code: "quota_unknown", message: expect.stringContaining("five-hour") });
+  });
+
   it("skips an unavailable provider and selects the next eligible route", async () => {
     const paseo = fakePaseo({ ready: ["codex"] });
     const result = await resolve(paseo, [role()]);
@@ -132,7 +147,7 @@ describe("ordered route resolution", () => {
     ] });
     expect(result.config.provider).toBe("codex/gpt-6-luna");
     expect(result.attempts).toMatchObject([
-      { code: "quota_handoff", message: expect.stringContaining("glm usage is 100%") },
+      { code: "quota_handoff", message: expect.stringContaining("glm five-hour usage is 100%") },
       { code: "quota_unknown", message: expect.stringContaining("for opencode") },
       { code: "selected" },
     ]);
@@ -145,7 +160,7 @@ describe("ordered route resolution", () => {
     });
     expect(result.attempts[0]).toMatchObject({
       code: "selected",
-      message: expect.stringContaining("Usage is 85%, crossing warning threshold 80%."),
+      message: expect.stringContaining("Five-hour usage is 85%, crossing warning threshold 80%."),
     });
   });
 

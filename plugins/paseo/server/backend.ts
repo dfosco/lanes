@@ -747,7 +747,7 @@ async function agentConfiguration(
           return false;
         }
         if (usage.usedPct >= policy.handoffThreshold) {
-          quotaBlocked.add(`${usage.source}: ${usage.usedPct}% used (handoff threshold ${policy.handoffThreshold}%).`);
+          quotaBlocked.add(`${usage.source}: ${usage.usedPct}% used over five hours (handoff threshold ${policy.handoffThreshold}%).`);
           return false;
         }
         return true;

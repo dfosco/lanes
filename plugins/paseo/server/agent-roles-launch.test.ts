@@ -47,11 +47,11 @@ function fakePaseo(root: string, options: {
   const usageReports = options.missingUsage ? [] : [
     ...(options.usedPct === undefined ? [] : [{
     providerId: "claude", displayName: "Claude", status: "available", planLabel: null, fetchedAt: options.fetchedAt ?? fresh,
-    windows: [{ id: "wk", label: "Weekly", usedPct: options.usedPct }],
+    windows: [{ id: "five_hour", label: "5-hour", usedPct: options.usedPct }],
     }]),
     ...(options.codexUsedPct === undefined ? [] : [{
       providerId: "codex", displayName: "Codex", status: "available", planLabel: null, fetchedAt: options.fetchedAt ?? fresh,
-      windows: [{ id: "wk", label: "Weekly", usedPct: options.codexUsedPct }],
+      windows: [{ id: "five_hour", label: "5-hour", usedPct: options.codexUsedPct }],
     }]),
   ];
   const paseo: any = {
