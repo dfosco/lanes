@@ -226,6 +226,13 @@ the post-create event, not the pre-create request. The notice does not interrupt
 archive, or replace the child. It does not cover unassociated managers or
 top-level native launches without a host-reported parent.
 
+The CLI and plugin start workers as normal workspace agents without a parent,
+then verify the returned session and workspace before sending the kickoff.
+Generic provider sub-agents are not Paseo tabs, even when their parent is.
+Use native `paseo inspect <agent-id> --json` to confirm `ParentAgentId: null`
+and open that agent in Paseo for direct user steering. Do not substitute a
+child session when the workspace launch fails.
+
 Examples of provider/model/settings are illustrative: use values returned by
 live discovery. The provider-only query lists ready models and permission modes;
 provider/model queries include thinking/features. Add `--thinking <id>` to

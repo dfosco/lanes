@@ -818,10 +818,12 @@ previous binding as permission to change the hierarchy.
 
 ### Paseo
 
-The Paseo Lane Manager path uses **top-level** workspace dev agents. Do not call
-`collaboration.spawn_agent`, an agent-scoped `create_agent`, or `paseo run` as a
-manager alternative: those create children, even in a different workspace.
-Only dev owners may choose sub-agents for their own Paseo execution.
+Paseo Lane workers must be **top-level workspace tabs the user can open and
+steer**. Inside Paseo, never dispatch them with generic `Sub-agent` or `task`
+tools, `collaboration.spawn_agent`, scoped `create_agent`, or `paseo run`.
+Child, one-shot, and hidden sessions do not count. If the tab path fails, keep
+the Task pending. Do not detach a child as a workaround. Dev helpers are not
+Lane workers.
 
 At a Task start, handoff, or reassignment, keep the Paseo titles for the current
 work: update the Lane Manager's own title while preserving its existing emoji,
@@ -867,8 +869,9 @@ order. If none has verified headroom, leave the work pending. Otherwise use a
 documented top-level workspace launch path such as
 `workspace.agents.create` through an unscoped client when the installed version
 supports it. Check actual readback with `paseo inspect <agent-id> --json`:
-`ParentAgentId: null` establishes top-level parentage. Missing parentage is not
-proof. Inspect the repository/workspace and association separately.
+Require `ParentAgentId: null`, verify workspace and association, and give the
+user the agent ID to open its tab. Do not claim steering was exercised unless
+observed.
 
 Honor the requested model, role if any, permissions, effort and workspace choice.
 Discover live supported values instead of inventing them. Read the shared

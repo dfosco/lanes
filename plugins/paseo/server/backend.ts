@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import { findClips, findClipsSourceRoot, type ClipsCommand as Cli } from "./clips-cli";
 import { assertUnclaimed, launchLaneManager } from "./lane-managers";
+import { launchWorkspaceWorker } from "./workspace-worker";
 import { acquireLaunchLock } from "./launch-lock";
 import { quotaForRoute, readProviderUsage, resolveRoleLaunch, type RoleRoute } from "./agent-roles";
 import { loadAgentRoles } from "./agent-role-source";
@@ -947,7 +948,7 @@ export async function startWork(
     };
     const createAgent = async (workspace: ReturnType<Paseo["workspaces"]["ref"]>, launch: LaunchChoice) => {
       const options = { config: launch.config, labels: { "clips.ref": target.ref, "clips.projectId": project.projectId, "clips.kind": target.kind } };
-      if (!managerClaim) return workspace.agents.create({ ...options, prompt: launch.prompt });
+      if (!managerClaim) return launchWorkspaceWorker(workspace, options, launch.prompt);
       return launchLaneManager({
         ref: target.ref, hostId: input.hostId!, claim: managerClaim, prompt: launch.prompt,
         createIdle: () => workspace.agents.create(options),

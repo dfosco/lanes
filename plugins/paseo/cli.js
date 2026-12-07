@@ -12,6 +12,7 @@ import { branchName, branchPrefix, matchesWorkspace, executionFor, isActiveAgent
 
 import { acquireLaunchLock } from "./server/launch-lock.ts";
 import { assertUnclaimed, launchLaneManager } from "./server/lane-managers.ts";
+import { launchWorkspaceWorker } from "./server/workspace-worker.ts";
 
 const pluginRoot = path.dirname(fileURLToPath(import.meta.url));
 const runtimePluginId = JSON.parse(readFileSync(path.join(pluginRoot, "paseo-plugin.json"), "utf8")).id;
@@ -469,7 +470,7 @@ async function startUnlocked(client, options, driver) {
         createIdle: () => workspace.agents.create(creation),
         claimOwner: (request) => managerCommand(root, "claim", ref, request),
       })
-      : await workspace.agents.create({ ...creation, prompt });
+      : await launchWorkspaceWorker(workspace, creation, prompt);
     return { ...plan, action: "started", workspaceId: created.workspaceId ?? workspace.id, agentId: created.id };
   } catch (error) {
     if (plan.action === "create-worktree-and-agent") {

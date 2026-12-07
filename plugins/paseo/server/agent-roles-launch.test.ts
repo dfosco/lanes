@@ -38,8 +38,11 @@ const catalog = (withoutThinking = false) => ({
 
 function fakePaseo(root: string, options: {
   usedPct?: number; codexUsedPct?: number; fetchedAt?: string; missingUsage?: boolean; features?: any[]; noThinking?: boolean;
+  observedWorkspace?: string;
 } = {}) {
-  const agentCreate = vi.fn(async () => ({ id: "agent-1", workspaceId: "ws-new", send: vi.fn() }));
+  const send = vi.fn(async (_prompt: string) => {});
+  const refresh = vi.fn(async () => ({ agent: { id: "agent-1", workspaceId: options.observedWorkspace ?? "ws-new", status: "idle" } }));
+  const agentCreate = vi.fn(async (_input: unknown) => ({ id: "agent-1", workspaceId: "ws-new", send, refresh }));
   const workspaceCreate = vi.fn(async () => ({ id: "ws-new", agents: { create: agentCreate } }));
   const usageReports = options.missingUsage ? [] : [
     ...(options.usedPct === undefined ? [] : [{
@@ -68,7 +71,7 @@ function fakePaseo(root: string, options: {
       ...(options.missingUsage ? {} : { listUsage: async () => ({ requestId: "r", fetchedAt: options.fetchedAt ?? fresh, providers: usageReports }) }),
     },
   };
-  return { paseo, agentCreate, workspaceCreate };
+  return { paseo, agentCreate, workspaceCreate, send, refresh };
 }
 
 function setRoles(roles: ReturnType<typeof builtInRoles> | null) {
@@ -126,7 +129,7 @@ describe("role launches through the backend", () => {
   it("routes through the saved role policy and composes the work prompt exactly once", async () => {
     setRoles(builtInRoles());
     const skill = laneDevSkill();
-    const { paseo, agentCreate, workspaceCreate } = fakePaseo(root, { usedPct: 10 });
+    const { paseo, agentCreate, workspaceCreate, send, refresh } = fakePaseo(root, { usedPct: 10 });
     const result = await startWork(paseo, preferences.schema.parse({}), { projectId: "p1", ref: target, mode: "agent", roleId: "design-engineer" });
     expect(result).toMatchObject({ agentId: "agent-1", agent: "claude/claude-sonnet-5-5" });
     expect(workspaceCreate).toHaveBeenCalledOnce();
@@ -135,7 +138,19 @@ describe("role launches through the backend", () => {
     // Guidance is the creation-time systemPrompt, exactly once; the Task prompt is sent unchanged.
     expect(sent.config.systemPrompt?.split("[Lanes role: design-engineer r1]")).toHaveLength(2);
     expect(sent.config.systemPrompt).toContain(`## Skill: lane-dev (${skill.file})\n\n${skill.text.trim()}`);
-    expect(sent.prompt).toBe(workPrompt);
+    expect(sent).not.toHaveProperty("parent");
+    expect(sent).not.toHaveProperty("prompt");
+    expect(send).toHaveBeenCalledExactlyOnceWith(workPrompt);
+    expect(refresh.mock.invocationCallOrder[0]).toBeLessThan(send.mock.invocationCallOrder[0]);
+  });
+
+  it("does not deliver work or create a replacement when the workspace readback disagrees", async () => {
+    setRoles(builtInRoles());
+    const { paseo, agentCreate, send } = fakePaseo(root, { usedPct: 10, observedWorkspace: "wrong-workspace" });
+    await expect(startWork(paseo, preferences.schema.parse({}), { projectId: "p1", ref: target, mode: "agent" }))
+      .rejects.toThrow(/agent agent-1.*verify the idle workspace session/);
+    expect(agentCreate).toHaveBeenCalledOnce();
+    expect(send).not.toHaveBeenCalled();
   });
 
   it("retains manual model selection while composing the canonical Lane Manager skill", async () => {
@@ -323,8 +338,7 @@ describe("role launches through the backend", () => {
     }));
 
     await startWork(paseo, preferences.schema.parse({}), { projectId: "p1", ref: target, mode: "agent" });
-    const captured = agentCreate.mock.calls[0][0] as { prompt: string; config: { systemPrompt?: string } };
-    expect(captured.prompt).toBe(workPrompt);
+    const captured = agentCreate.mock.calls[0][0] as { config: { systemPrompt?: string } };
     expect(captured.config.systemPrompt).toContain(`[Lanes role: lane-dev r1]`);
     expect(captured.config.systemPrompt).toContain(`## Skill: lane-dev (${skill.file})\n\n${skill.text.trim()}`);
   });
@@ -337,8 +351,7 @@ describe("role launches through the backend", () => {
       projectId: "p1", ref: target, mode: "agent",
       agentConfig: { provider: "claude/claude-haiku-5-5", modeId: "default", thinkingOptionId: "high", featureValues: {} },
     });
-    const sent = agentCreate.mock.calls[0][0] as { prompt: string; config: { provider: string; modeId: string; thinkingOptionId?: string; systemPrompt?: string } };
-    expect(sent.prompt).toBe(workPrompt);
+    const sent = agentCreate.mock.calls[0][0] as { config: { provider: string; modeId: string; thinkingOptionId?: string; systemPrompt?: string } };
     expect(sent.config).toMatchObject({ provider: "claude/claude-haiku-5-5", modeId: "default", thinkingOptionId: "high" });
     expect(sent.config.systemPrompt).toContain(`## Skill: lane-dev (${skill.file})\n\n${skill.text.trim()}`);
   });
@@ -350,10 +363,9 @@ describe("role launches through the backend", () => {
       projectId: "p1", ref: target, mode: "agent", roleId: "design-engineer",
       agentConfig: { provider: "claude/claude-haiku-5-5", modeId: "full-access", thinkingOptionId: "medium", featureValues: {} },
     });
-    const sent = agentCreate.mock.calls[0][0] as { prompt: string; config: { provider: string; systemPrompt?: string } };
+    const sent = agentCreate.mock.calls[0][0] as { config: { provider: string; systemPrompt?: string } };
     expect(sent.config.provider).toBe("claude/claude-haiku-5-5");
     expect(sent.config.systemPrompt).toContain("[Lanes role: design-engineer r1]");
-    expect(sent.prompt).toBe(workPrompt);
   });
 
   it("applies the same quota guard to ordinary Lane Dev auto-routing, while explicit overrides remain deliberate", async () => {
@@ -414,10 +426,9 @@ describe("role launches through the backend", () => {
     setRoles([...builtInRoles(), withSkill]);
     const { paseo, agentCreate, workspaceCreate } = fakePaseo(root, { usedPct: 10, codexUsedPct: 10 });
     await startWork(paseo, preferences.schema.parse({}), { projectId: "p1", ref: target, mode: "agent", roleId: "skilled" });
-    const sent = agentCreate.mock.calls.at(-1)?.[0] as { prompt: string; config: { systemPrompt?: string } };
+    const sent = agentCreate.mock.calls.at(-1)?.[0] as { config: { systemPrompt?: string } };
     expect(sent.config.systemPrompt).toContain("FIXTURE SKILL BODY");
     expect(sent.config.systemPrompt).toContain(fs.readFileSync(path.join(root, ".agents", "skills", "lane-dev", "SKILL.md"), "utf8").trim());
-    expect(sent.prompt).toBe(workPrompt);
 
     setRoles([...builtInRoles(), agentRoleDefinition.parse({ ...withSkill, id: "needs-missing", name: "Needs Missing", skills: ["not-installed"] })]);
     const before = workspaceCreate.mock.calls.length;
@@ -597,7 +608,9 @@ describe("CLI role launches", () => {
   it("captures the CLI's actual create payload with Lane Dev source and separate Task prompt", async () => {
     process.env.LANES_HOME = path.join(root, "home");
     const skill = laneDevSkill();
-    const agentCreate = vi.fn(async () => ({ id: "cli-agent", workspaceId: "cli-workspace", send: vi.fn() }));
+    const send = vi.fn(async (_prompt: string) => {});
+    const refresh = vi.fn(async () => ({ agent: { id: "cli-agent", workspaceId: "cli-workspace", status: "idle" } }));
+    const agentCreate = vi.fn(async (_input: unknown) => ({ id: "cli-agent", workspaceId: "cli-workspace", send, refresh }));
     const client = cliClient();
     client.workspaces.create = vi.fn(async () => ({
       id: "cli-workspace", agents: { create: agentCreate },
@@ -617,10 +630,13 @@ describe("CLI role launches", () => {
       project: root, ref: target, provider: "claude/claude-haiku-5-5", "dry-run": false,
     }, { invokePluginRpc });
 
-    const captured = agentCreate.mock.calls[0][0] as { config: { provider: string; modeId: string; systemPrompt?: string }; prompt: string };
+    const captured = agentCreate.mock.calls[0][0] as { config: { provider: string; modeId: string; systemPrompt?: string } };
     expect(captured.config).toMatchObject({ provider: "claude/claude-haiku-5-5", modeId: "full-access" });
     expect(captured.config.systemPrompt).toContain(`## Skill: lane-dev (${skill.file})\n\n${skill.text.trim()}`);
-    expect(captured.prompt).toBe(workPrompt);
+    expect(captured).not.toHaveProperty("parent");
+    expect(captured).not.toHaveProperty("prompt");
+    expect(send).toHaveBeenCalledExactlyOnceWith(workPrompt);
+    expect(refresh.mock.invocationCallOrder[0]).toBeLessThan(send.mock.invocationCallOrder[0]);
   });
 
   it("honors an explicit --plugin-id and passes manual --provider as the override", async () => {
