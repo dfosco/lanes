@@ -757,6 +757,54 @@ The no-primitive fallback applies in any harness, including Paseo or Copilot
 when it exposes no delegation primitive. A denied or failed invocation is
 different from an absent capability.
 
+### Route worker lifecycle operations by capability
+
+Dev workers are interchangeable execution processes: durable Lanes records,
+Task contracts, revision pins, artifacts and attribution live outside any
+worker session. For each lifecycle operation — create, rename worker or self,
+transfer, and archive/fold — inspect the current host's actually exposed
+capabilities (native tool schemas, installed CLI/integration help, live
+readback) before acting. Do not infer tool names, flags, topology or closure
+from this skill, other documentation, or another host's surface; a capability
+described in a host subsection below applies only where that host's own help
+or schema exposes it. Capability routing never overrides host topology rules:
+Copilot direct children, Paseo top-level dev agents and other hosts' rules
+stay controlling for every operation.
+
+Use the first supported route, with a safe local fallback when the host does
+not expose it:
+
+- **Create** a worker through the host's documented delegation primitive.
+  With no primitive, use the linear inline fallback below rather than a
+  wrapper that changes topology.
+- **Rename** worker or self through the host's supported update operation and
+  read the change back. Without one, carry the working name in the kickoff or
+  handoff and report the limitation; do not create a new session to obtain a
+  name.
+- **Archive or fold** only through a discovered native close/archive
+  operation, then verify owned-runtime termination by readback. Follow the
+  shared normal Goal-attached handoff in the
+  [folding procedure](../lanes/references/delivery.md#bounded-worker-assignments-and-retirement);
+  an idle status, returned result or interrupted turn is not a verified fold,
+  so keep the worker and report the limitation when closure cannot be
+  verified. Critical resource pressure keeps the immediate close-first
+  exception, and incomplete work is recorded afterward.
+
+To **transfer** work between workers, move context and the same unfinished
+Tasks to a successor: a suitable verified worker reused only within its
+still-active bounded assignment, or a new worker created through the host
+route above. Never reparent, detach, reset or amend records to fit the new
+process. Checkpoint exact Task refs and revision pins, unfinished work,
+artifact and uncommitted-change state, decisions, and the next safe action.
+Settle every outstanding write or treat it as pending, and verify the source
+worker is paused or otherwise prevented from resuming writes before
+dispatching to the successor, so the two never write concurrently. Give the
+successor the same contract and workspace, then verify its observed native
+identity, workspace and required topology by readback. Record an old-to-new
+session mapping in the same Goal-attached handoff the folding procedure
+requires, and do not report a transfer complete while either the source fold
+or the successor readback remains unverified.
+
 ### GitHub Copilot App
 
 Inspect the current `create_session` tool schema before launch. When exposed,
