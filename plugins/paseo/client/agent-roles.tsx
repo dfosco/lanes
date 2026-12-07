@@ -131,7 +131,7 @@ export function AgentRolesSettings({ theme, host }: { theme: Theme; host: Plugin
         <Field label="Description" value={role.description} theme={theme} onChangeText={(description) => changeRole({ ...role, description })} />
         <Field label="Instructions" value={role.instructions} theme={theme} multiline placeholder="Optional guidance added to the new session’s system prompt."
           onChangeText={(instructions) => changeRole({ ...role, instructions })} />
-        <Field label="Skill references" value={role.skills.join(", ")} theme={theme} placeholder="lane-dev, design-engineer"
+        <Field label="Skill references" value={role.skills.join(", ")} theme={theme} placeholder="lane-worker, design-engineer"
           onChangeText={(value) => changeRole({ ...role, skills: [...new Set(value.split(",").map((part) => part.trim()).filter(Boolean))] })} />
         {validation && !validation.success ? <Text style={{ color: theme.colors.statusDanger, fontSize: 12 }}>
           {validation.error.issues.map((issue) => issue.message).join(" ")}

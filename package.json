@@ -32,7 +32,7 @@
     "!src/**/*.test.js",
     ".agents/skills/lanes",
     ".agents/skills/lane-manager",
-    ".agents/skills/lane-dev",
+    ".agents/skills/lane-worker",
     ".agents/skills/lane-radar",
     ".agents/skills/lane-plugin",
     "skillshop.manifest.mjs",

@@ -21,12 +21,12 @@ describe("bounded skill resolution", () => {
     const user = path.join(base, "home", ".agents", "skills");
     writeSkill(workspace, "lanes", "WORKSPACE lanes");
     writeSkill(user, "lanes", "USER lanes");
-    writeSkill(user, "lane-dev", "USER lane-dev");
-    const resolved = resolveSkills(["lanes", "lane-dev", "lanes"], [
+    writeSkill(user, "lane-worker", "USER lane-worker");
+    const resolved = resolveSkills(["lanes", "lane-worker", "lanes"], [
       { scope: "workspace", dir: workspace }, { scope: "user", dir: user },
     ]);
     expect(resolved.map((skill) => [skill.id, skill.scope, skill.content])).toEqual([
-      ["lanes", "workspace", "WORKSPACE lanes"], ["lane-dev", "user", "USER lane-dev"],
+      ["lanes", "workspace", "WORKSPACE lanes"], ["lane-worker", "user", "USER lane-worker"],
     ]);
     expect(resolved[0].sha256).toMatch(/^[0-9a-f]{64}$/);
   });
@@ -72,7 +72,7 @@ describe("bounded skill resolution", () => {
     const user = path.join(base, "home", ".agents", "skills");
     const plugin = path.join(base, "checkout", "plugins", "paseo");
     writeSkill(path.join(base, "checkout", ".agents", "skills"), "lane-manager", "BUILT IN");
-    writeSkill(path.join(base, "checkout", ".agents", "skills"), "lane-dev", "BUILT IN DEV");
+    writeSkill(path.join(base, "checkout", ".agents", "skills"), "lane-worker", "BUILT IN DEV");
     await expect(resolveRoleSkills(["lane-manager"], [
       { scope: "workspace", dir: workspace }, { scope: "user", dir: user },
     ], async () => plugin)).resolves.toMatchObject([{ scope: "plugin", content: "BUILT IN" }]);
@@ -82,19 +82,20 @@ describe("bounded skill resolution", () => {
       { scope: "workspace", dir: workspace }, { scope: "user", dir: user },
     ], async () => { throw new Error("must remain lazy"); })).resolves.toMatchObject([{ scope: "workspace", content: "WORKSPACE COPY" }]);
 
-    await expect(resolveRoleSkills(["lane-dev"], [
+    writeSkill(workspace, "lane-dev", "STALE DEV COPY");
+    await expect(resolveRoleSkills(["lane-dev", "lane-worker"], [
       { scope: "workspace", dir: workspace }, { scope: "user", dir: user },
-    ], async () => plugin)).resolves.toMatchObject([{ id: "lane-dev", scope: "plugin", content: "BUILT IN DEV" }]);
-    writeSkill(user, "lane-dev", "USER DEV COPY");
-    await expect(resolveRoleSkills(["lane-dev"], [
+    ], async () => plugin)).resolves.toMatchObject([{ id: "lane-worker", scope: "plugin", content: "BUILT IN DEV" }]);
+    writeSkill(user, "lane-worker", "USER DEV COPY");
+    await expect(resolveRoleSkills(["lane-worker"], [
       { scope: "workspace", dir: workspace }, { scope: "user", dir: user },
     ], async () => { throw new Error("must remain lazy"); })).resolves.toMatchObject([{ scope: "user", content: "USER DEV COPY" }]);
-    writeSkill(workspace, "lane-dev", "WORKSPACE DEV COPY");
-    await expect(resolveRoleSkills(["lane-dev"], [
+    writeSkill(workspace, "lane-worker", "WORKSPACE DEV COPY");
+    await expect(resolveRoleSkills(["lane-worker"], [
       { scope: "workspace", dir: workspace }, { scope: "user", dir: user },
     ], async () => { throw new Error("must remain lazy"); })).resolves.toMatchObject([{ scope: "workspace", content: "WORKSPACE DEV COPY" }]);
 
-    await expect(resolveRoleSkills(["lane-dev", "custom-manager"], [
+    await expect(resolveRoleSkills(["lane-worker", "custom-manager"], [
       { scope: "workspace", dir: workspace }, { scope: "user", dir: user },
     ], async () => plugin)).rejects.toMatchObject({ code: "skill_missing" });
   });

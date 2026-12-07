@@ -16,7 +16,7 @@ production dependency install (`npm ci --omit=dev --include=optional`) before ex
 links. GitHub documents user-scoped extensions under `~/.copilot/extensions`;
 the installer places the extension at
 `~/.copilot/extensions/clips-workspaces` and links guidance at
-`~/.copilot/skills/{lanes,lane-manager,lane-dev,lane-radar,lanes-copilot}`. It does not change
+`~/.copilot/skills/{lanes,lane-manager,lane-worker,lane-radar,lanes-copilot}`. It does not change
 Copilot settings or start the extension. After source updates, run
 `extensions_reload` in the actual Copilot session, then reopen the same canvas
 instance. An extension can use its public `session.rpc.extensions.reload()`;

@@ -9,7 +9,7 @@ import { isLiveSkill } from './lane-manager-install.js';
 import { reconcileSkills } from './installation.js';
 
 const cli = path.resolve('src/cli.js');
-const names = ['lanes', 'lane-manager', 'lane-dev', 'lane-radar', 'lane-plugin'];
+const names = ['lanes', 'lane-manager', 'lane-worker', 'lane-radar', 'lane-plugin'];
 const roots = [];
 function fixture() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'clips-live-skills-'));
@@ -38,6 +38,22 @@ function linkClips(project, sourceRoot, agentDir = '.agents') {
 afterEach(() => { for (const root of roots.splice(0)) fs.rmSync(root, { recursive: true, force: true }); });
 
 describe('live canonical Lanes skills and legacy sources', () => {
+  it('retires the old live link from the same checkout without removing unmanaged copies', () => {
+    const { home, sourceRoot, options } = fixture();
+    const old = path.join(home, '.agents', 'skills', 'lane-dev');
+    const unmanaged = path.join(options.codexHome, 'skills', 'lane-dev');
+    fs.mkdirSync(path.dirname(old), { recursive: true });
+    fs.symlinkSync(path.join(sourceRoot, 'lane-dev'), old, 'dir');
+    fs.mkdirSync(unmanaged, { recursive: true });
+    fs.writeFileSync(path.join(unmanaged, 'SKILL.md'), 'local worker skill');
+
+    installClipsSkills(options);
+
+    expect(() => fs.lstatSync(old)).toThrow(/ENOENT/);
+    expect(fs.realpathSync(path.join(path.dirname(old), 'lane-worker'))).toBe(fs.realpathSync(path.join(sourceRoot, 'lane-worker')));
+    expect(fs.readFileSync(path.join(unmanaged, 'SKILL.md'), 'utf8')).toBe('local worker skill');
+  });
+
   it('backs up canonical copies at both paths, repeats safely, and exposes source/reference edits', () => {
     const { home, sourceRoot, options } = fixture();
     for (const base of [path.join(home, '.agents'), options.codexHome]) {

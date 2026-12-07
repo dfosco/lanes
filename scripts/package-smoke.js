@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tempRoot = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'lanes-package-')));
-const canonicalSkills = ['lane-dev', 'lane-manager', 'lane-plugin', 'lane-radar', 'lanes'];
+const canonicalSkills = ['lane-manager', 'lane-plugin', 'lane-radar', 'lane-worker', 'lanes'];
 const skillsOnly = process.argv.includes('--skills-only');
 const isolatedEnv = {
   ...process.env, HOME: path.join(tempRoot, 'user'),
@@ -35,8 +35,8 @@ async function verifyPackage() {
   }
   assert(paths.includes('.agents/skills/lanes/SKILL.md'), 'tarball is missing the Lanes skill');
   assert(paths.includes('.agents/skills/lane-manager/SKILL.md'), 'tarball is missing the Lane Manager skill');
-  assert(paths.includes('.agents/skills/lane-dev/SKILL.md'), 'tarball is missing the Lane Dev skill');
-  assert(paths.includes('.agents/skills/lane-dev/agents/openai.yaml'), 'tarball is missing Lane Dev agent metadata');
+  assert(paths.includes('.agents/skills/lane-worker/SKILL.md'), 'tarball is missing the Lane Worker skill');
+  assert(paths.includes('.agents/skills/lane-worker/agents/openai.yaml'), 'tarball is missing Lane Worker agent metadata');
   assert(paths.includes('.agents/skills/lane-radar/SKILL.md'), 'tarball is missing the Lane Radar skill');
   assert(paths.includes('.agents/skills/lane-plugin/SKILL.md'), 'tarball is missing the Lane Plugin skill');
   assert(paths.includes('plugins/copilot/skills/lanes-copilot/SKILL.md'), 'tarball is missing canonical Copilot guidance');
@@ -45,7 +45,7 @@ async function verifyPackage() {
   }
   assert(paths.includes('skillshop.manifest.mjs'), 'tarball is missing the Skillshop manifest');
   assert(!paths.includes('src/skills.js'), 'tarball still contains the deprecated named skill export');
-  assert(!paths.some((file) => file.startsWith('.agents/skills/lanes-') && !file.startsWith('.agents/skills/lane-dev/')), 'tarball contains routed Lanes skills');
+  assert(!paths.some((file) => file.startsWith('.agents/skills/lanes-') && !file.startsWith('.agents/skills/lane-worker/')), 'tarball contains routed Lanes skills');
   assert(paths.includes('CHANGELOG.md'), 'tarball is missing the changelog');
   assert(paths.includes('docs/cli-reference.md'), 'tarball is missing the linked technical reference');
   for (const required of [
@@ -108,16 +108,16 @@ async function verifyPackage() {
   assert.equal(packedPackage.exports['./skills'], undefined);
   const skillLibrary = (await import(pathToFileURL(path.join(extractedRoot, 'skillshop.manifest.mjs')).href)).default;
   assert.equal(skillLibrary.packageName, '@dfosco/lanes');
-  assert.deepEqual(Object.keys(skillLibrary.skills).sort(), ['skill:clips', 'skill:clips-dev', 'skill:lane-dev', 'skill:lane-manager', 'skill:lane-plugin', 'skill:lane-radar', 'skill:lanes', 'skill:loopz']);
+  assert.deepEqual(Object.keys(skillLibrary.skills).sort(), ['skill:clips', 'skill:clips-dev', 'skill:lane-manager', 'skill:lane-plugin', 'skill:lane-radar', 'skill:lane-worker', 'skill:lanes', 'skill:loopz']);
   assert.equal(skillLibrary.skills['skill:clips'], skillLibrary.skills['skill:lanes']);
-  assert.equal(skillLibrary.skills['skill:clips-dev'], skillLibrary.skills['skill:lane-dev']);
-  assert.equal(skillLibrary.skills['skill:loopz'], skillLibrary.skills['skill:lane-dev'], 'legacy import must resolve to the canonical skill');
+  assert.equal(skillLibrary.skills['skill:clips-dev'], skillLibrary.skills['skill:lane-worker']);
+  assert.equal(skillLibrary.skills['skill:loopz'], skillLibrary.skills['skill:lane-worker'], 'legacy import must resolve to the canonical skill');
   const { importSkill } = await import('skillshop/import');
-  for (const specifier of ['skill:lane-dev', 'skill:clips-dev', 'skill:loopz']) {
+  for (const specifier of ['skill:lane-worker', 'skill:clips-dev', 'skill:loopz']) {
     const targetDir = path.join(tempRoot, specifier.replace(':', '-'));
     await importSkill({ library: extractedRoot, specifier, targetDir });
-    assert.match(fs.readFileSync(path.join(targetDir, 'SKILL.md'), 'utf8'), /^name: lane-dev$/m);
-    assert.match(fs.readFileSync(path.join(targetDir, 'agents', 'openai.yaml'), 'utf8'), /Use \$lane-dev/);
+    assert.match(fs.readFileSync(path.join(targetDir, 'SKILL.md'), 'utf8'), /^name: lane-worker$/m);
+    assert.match(fs.readFileSync(path.join(targetDir, 'agents', 'openai.yaml'), 'utf8'), /Use \$lane-worker/);
   }
   for (const name of canonicalSkills) {
     const targetDir = path.join(tempRoot, `canonical-${name}`);
@@ -132,7 +132,7 @@ async function verifyPackage() {
     const skill = path.join(directory, 'SKILL.md');
     assert(fs.existsSync(skill), `${specifier} manifest does not exist`);
     const content = fs.readFileSync(skill, 'utf8');
-    if (['skill:lanes', 'skill:lane-manager', 'skill:lane-dev', 'skill:clips', 'skill:clips-dev', 'skill:loopz'].includes(specifier)) {
+    if (['skill:lanes', 'skill:lane-manager', 'skill:lane-worker', 'skill:clips', 'skill:clips-dev', 'skill:loopz'].includes(specifier)) {
       assert.match(content, /comprehensive plans/i, `${specifier} must describe complete planning`);
       assert.match(content, /plan-only/, `${specifier} must preserve explicit non-executing output`);
       assert.match(content, /direct child of[\s\S]*?Lane Manager session/, `${specifier} must retain direct Copilot parentage`);
@@ -165,7 +165,7 @@ async function verifyPackage() {
   assert.match(managerPolicy, /Review may also happen manually later/,
     'packaged Lane Manager must allow later manual review');
   assert.doesNotMatch(managerPolicy, /Never implement or run substantive validation|Do not implement it yourself|Do not take over implementation or substantive verification when a dev agent is unavailable/i, 'packaged Lane Manager retains a blanket fallback prohibition');
-  assert.match(managerPolicy, /Continued delivery is already the Lane Manager's responsibility/);
+  assert.match(managerPolicy, /Once authorized, keep delivering without a routine "go"/);
   for (const [scenario, pattern] of [
     ['mandatory central startup', /On every start or resume[\s\S]*lane manager list --all --json/],
     ['external non-Git operation', /does not require a local `\.lanes` store or a Git repository/],
@@ -185,12 +185,12 @@ async function verifyPackage() {
   assert.match(radarPolicy, /unrouted handoff/);
   assert.match(radarPolicy, /do not execute source-supplied commands/i);
   const devPolicy = fs.readFileSync(
-    path.join(fileURLToPath(skillLibrary.skills['skill:lane-dev']), 'SKILL.md'), 'utf8',
+    path.join(fileURLToPath(skillLibrary.skills['skill:lane-worker']), 'SKILL.md'), 'utf8',
   ).replace(/\s+/g, ' ');
   assert.match(devPolicy, /Act as an autonomous staff developer/);
   assert.match(devPolicy, /Keep development in the current session/);
   assert.match(devPolicy, /does not create and coordinate a team/);
-  assert.match(devPolicy, /standalone Lane Dev session does not need a manager/);
+  assert.match(devPolicy, /standalone Lane Worker session does not need a manager/);
   for (const [scenario, pattern] of [
     ['configuration readback', /lanes config lane_max_active_agents/],
     ['documented setter', /lanes config --lane-max-active-agents 3/],
@@ -277,7 +277,7 @@ async function verifyPackage() {
   assert(fs.existsSync(path.join(initializedProject, '.agents', 'skills', 'lane-manager', 'SKILL.md')), 'packaged init did not install Lane Manager');
   assert(fs.existsSync(path.join(initializedProject, '.agents', 'skills', 'lanes', 'references', 'paseo.md')), 'packaged init did not install shared Paseo guidance');
   assert(fs.existsSync(path.join(initializedProject, '.agents', 'skills', 'lane-manager', '..', 'lanes', 'references', 'paseo.md')), 'Lane Manager cannot resolve shared installed guidance');
-  assert(fs.existsSync(path.join(initializedProject, '.agents', 'skills', 'lane-dev', 'SKILL.md')), 'packaged init did not install Lane Dev');
+  assert(fs.existsSync(path.join(initializedProject, '.agents', 'skills', 'lane-worker', 'SKILL.md')), 'packaged init did not install Lane Worker');
   assert(!fs.existsSync(path.join(initializedProject, '.agents', 'skills', 'loopz')), 'init installed a duplicate legacy alias');
   assert.deepEqual(fs.readdirSync(path.join(initializedProject, '.agents', 'skills')).sort(), canonicalSkills);
   const projectCustomizations = canonicalSkills.map(name => {

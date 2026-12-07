@@ -173,8 +173,15 @@ export function retireLegacySkillCopies(project, agentDir = '.agents') {
   const receipt = readState().projects?.[fs.realpathSync(project)];
   if ((receipt?.agent_dir || '.agents') !== agentDir) return;
   const previous = receipt?.files || {};
-  const legacy = Object.fromEntries(Object.entries(previous).filter(([file]) => ['clips', 'clips-dev'].includes(file.split(path.sep)[0])));
+  const legacy = Object.fromEntries(Object.entries(previous).filter(([file]) => ['clips', 'clips-dev', 'lane-dev'].includes(file.split(path.sep)[0])));
   reconcileSkills(project, legacy, {}, agentDir);
+}
+
+export function retireManagedWorkerSkill(skillsRoot) {
+  const target = path.join(skillsRoot, 'lane-dev');
+  const files = readState().skill_installations?.[target]?.files || {};
+  const previous = Object.fromEntries(Object.entries(files).map(([file, digest]) => [`lane-dev/${file}`, digest]));
+  reconcileSkills(path.dirname(path.dirname(skillsRoot)), previous, {}, path.basename(path.dirname(skillsRoot)));
 }
 
 function globalPackagePaths() {

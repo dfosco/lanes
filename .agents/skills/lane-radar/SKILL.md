@@ -24,7 +24,7 @@ the requested preparation, not automatic implementation or external actions.
 [Lane Manager](../lane-manager/SKILL.md) owns committed product scope, priorities,
 Goals/Tasks, delegation and continued delivery. It asks for execution versus
 planning-validation mode unless the user already chose.
-[Lane Dev](../lane-dev/SKILL.md) owns authorized technical execution.
+[Lane Worker](../lane-worker/SKILL.md) owns authorized technical execution.
 [Lanes](../lanes/SKILL.md) owns canonical records and acceptance mechanics;
 consult its model without adopting its execution procedures for an intake item.
 The user retains commitment and required external-action approval.
@@ -257,7 +257,7 @@ Reading, explaining, recommending and preparing do not authorize sending,
 creating Goals/Tasks/issues/PRs, assigning work, reprioritizing commitments,
 launching managers/workers, publishing reviews, approving or merging.
 Radar does not take delivery ownership even if a request becomes actionable.
-Hand authorized implementation to Lane Manager or Lane Dev with the user's
+Hand authorized implementation to Lane Manager or Lane Worker with the user's
 actual decision; do not silently turn Radar into either role.
 
 Before a send, identify the exact recipient and the authority for contacting

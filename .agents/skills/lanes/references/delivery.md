@@ -1,6 +1,6 @@
 # Bounded delivery, validation and publication gates
 
-Use these rules for Lane Dev assignments and handoffs. Project preferences are
+Use these rules for Lane Worker assignments and handoffs. Project preferences are
 read with `lanes config lane_dev_max_tasks`, `lane_validation_mode`,
 `lane_commit_mode`, and `lane_pr_mode`; their defaults are `3`, `human`,
 `after_validation`, and `none`. Preferences guide procedure. They do not enforce
@@ -219,3 +219,36 @@ record updates unless assigned as their writer. A completed worker must be folde
 promptly after its Goal-attached handoff, even while the Goal's human review
 remains pending. A critical resource fold closes first and records available
 context afterward.
+
+## Keep moving through conflicts and true waits
+
+1. **Narrow the blocker.** Name the exact files, interface, active writer, or
+   unavailable check. Agree with the owner on a non-overlapping write boundary,
+   an interface snapshot, or an early handoff of coherent files. Do not fork,
+   duplicate writes, or bypass authorization. A handoff can unblock integration
+   before the predecessor's final verification or acceptance.
+2. **Do useful work now.** Check remaining criteria and other ready Tasks.
+   Reproduce the failure, prepare a real test environment and checks, or
+   implement against a settled boundary without touching owned files. Keep
+   preparation distinct from integration and acceptance. Persist and read back
+   any changed assignment or genuine prerequisite before dispatch. A partial
+   commit, a worker fold, or an interim update is not a reason to stop delivery.
+3. **Watch only a true wait.** If the next action really cannot proceed, record
+   the exact Task/revision, observable unblock condition, owner, next safe
+   action, and watcher ID or unavailable capability in the existing Goal plan
+   or handoff. Prefer the dependency owner's direct notification or an actual
+   host completion/change subscription when it can observe that condition.
+   If there is no suitable event, use at most one bounded reminder per
+   condition in the current manager session (or standalone worker). On Paseo,
+   use its native heartbeat, not a schedule that spawns agents; for example,
+   `cron: "*/3 * * * *"`, `maxRuns: 10`, `expiresIn: "30m"` when supported.
+   Use the shortest practical safe interval. A wakeup is a prompt to check,
+   not proof the dependency cleared or permission to launch. Never create
+   a schedule to bypass capacity, human approval, or an explicit pause.
+4. **Resume and retire the watcher.** Read current host and contract state at
+   the wakeup. When the condition clears, stop the watcher and immediately
+   resume already authorized work, with normal readiness and capacity checks.
+   If the condition is still false, continue any independent work. On expiry,
+   cancellation, scope change, or completion, remove any still-live watcher
+   and record the disposition. If the host cannot arrange a wakeup, disclose
+   that limitation and name the exact owner or event that must return control.

@@ -57,7 +57,7 @@ export const BUILT_IN_ROLES: readonly AgentRoleInput[] = [
     id: "lane-dev", name: "Lane Dev", revision: 1, type: "worker",
     description: "Implements and verifies a bounded Lanes assignment.",
     instructions: "Act as the Lane Dev for this assignment. Stay within its scope and return evidence to the manager.",
-    skills: ["lane-dev"],
+    skills: ["lane-worker"],
   },
   {
     id: "design-engineer", name: "UX Engineer", revision: 1, type: "worker",

@@ -34,7 +34,7 @@ export function resolveSkills(refs: readonly string[], roots: readonly SkillRoot
     if (!SKILL_REF_PATTERN.test(id)) throw new AgentRoleError("invalid", `Invalid skill reference ${JSON.stringify(id)}; use a lowercase skill directory name.`);
     const searched: string[] = [];
     let found: ResolvedSkillContent | null = null;
-    const searchRoots = (id === "lane-manager" || id === "lane-dev") && canonicalPluginSkillsRoot
+    const searchRoots = (id === "lane-manager" || id === "lane-worker") && canonicalPluginSkillsRoot
       ? [...roots, { scope: "plugin" as const, dir: canonicalPluginSkillsRoot }]
       : roots;
     for (const root of searchRoots) {
@@ -71,11 +71,11 @@ export async function resolveRoleSkills(
   const seenFiles = new Set<string>();
   const seenContent = new Set<string>();
   let pluginSkills: string | undefined;
-  for (const id of new Set(refs)) {
+  for (const id of new Set(refs.map((ref) => ref === "lane-dev" ? "lane-worker" : ref))) {
     let resolved: ResolvedSkillContent[];
     try { resolved = resolveSkills([id], roots); }
     catch (error) {
-      const missingBuiltin = error instanceof MissingSkillError && (id === "lane-manager" || id === "lane-dev");
+      const missingBuiltin = error instanceof MissingSkillError && (id === "lane-manager" || id === "lane-worker");
       if (!missingBuiltin || !canonicalPluginRoot) throw error;
       pluginSkills ??= path.resolve(await canonicalPluginRoot(), "../../.agents/skills");
       resolved = resolveSkills([id], roots, pluginSkills);

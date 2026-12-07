@@ -83,7 +83,7 @@ function setRoles(roles: ReturnType<typeof builtInRoles> | null) {
 }
 
 function laneDevSkill() {
-  const file = path.join(root, ".agents", "skills", "lane-dev", "SKILL.md");
+  const file = path.join(root, ".agents", "skills", "lane-worker", "SKILL.md");
   const bytes = fs.readFileSync(file);
   return { file: fs.realpathSync(file), bytes, text: bytes.toString("utf8") };
 }
@@ -141,7 +141,7 @@ describe("role launches through the backend", () => {
     expect(sent.config).toMatchObject({ provider: "claude/claude-sonnet-5-5", thinkingOptionId: "high" });
     // Guidance is the creation-time systemPrompt, exactly once; the Task prompt is sent unchanged.
     expect(sent.config.systemPrompt?.split("[Lanes role: design-engineer r1]")).toHaveLength(2);
-    expect(sent.config.systemPrompt).toContain(`## Skill: lane-dev (${skill.file})\n\n${skill.text.trim()}`);
+    expect(sent.config.systemPrompt).toContain(`## Skill: lane-worker (${skill.file})\n\n${skill.text.trim()}`);
     expect(sent).not.toHaveProperty("parent");
     expect(sent).not.toHaveProperty("prompt");
     expect(send).toHaveBeenCalledExactlyOnceWith(workPrompt);
@@ -354,13 +354,13 @@ describe("role launches through the backend", () => {
       root, projectId: "p1", kind: "dev", roleId: "lane-dev", workPrompt, requireLaneDev: true,
     });
     expect(resolution.composition.skills).toContainEqual(expect.objectContaining({
-      id: "lane-dev", path: skill.file, sha256: expectedHash, bytes: skill.bytes.byteLength,
+      id: "lane-worker", path: skill.file, sha256: expectedHash, bytes: skill.bytes.byteLength,
     }));
 
     await startWork(paseo, preferences.schema.parse({}), { projectId: "p1", ref: target, mode: "agent" });
     const captured = agentCreate.mock.calls[0][0] as { config: { systemPrompt?: string } };
     expect(captured.config.systemPrompt).toContain(`[Lanes role: lane-dev r1]`);
-    expect(captured.config.systemPrompt).toContain(`## Skill: lane-dev (${skill.file})\n\n${skill.text.trim()}`);
+    expect(captured.config.systemPrompt).toContain(`## Skill: lane-worker (${skill.file})\n\n${skill.text.trim()}`);
   });
 
   it("keeps explicit manual provider, mode and thinking while adding Lane Dev guidance", async () => {
@@ -373,7 +373,7 @@ describe("role launches through the backend", () => {
     });
     const sent = agentCreate.mock.calls[0][0] as { config: { provider: string; modeId: string; thinkingOptionId?: string; systemPrompt?: string } };
     expect(sent.config).toMatchObject({ provider: "claude/claude-haiku-5-5", modeId: "default", thinkingOptionId: "high" });
-    expect(sent.config.systemPrompt).toContain(`## Skill: lane-dev (${skill.file})\n\n${skill.text.trim()}`);
+    expect(sent.config.systemPrompt).toContain(`## Skill: lane-worker (${skill.file})\n\n${skill.text.trim()}`);
   });
 
   it("explicit manual options bypass automatic quota routing while the role still contributes guidance", async () => {
@@ -448,7 +448,7 @@ describe("role launches through the backend", () => {
     await startWork(paseo, preferences.schema.parse({}), { projectId: "p1", ref: target, mode: "agent", roleId: "skilled" });
     const sent = agentCreate.mock.calls.at(-1)?.[0] as { config: { systemPrompt?: string } };
     expect(sent.config.systemPrompt).toContain("FIXTURE SKILL BODY");
-    expect(sent.config.systemPrompt).toContain(fs.readFileSync(path.join(root, ".agents", "skills", "lane-dev", "SKILL.md"), "utf8").trim());
+    expect(sent.config.systemPrompt).toContain(fs.readFileSync(path.join(root, ".agents", "skills", "lane-worker", "SKILL.md"), "utf8").trim());
 
     setRoles([...builtInRoles(), agentRoleDefinition.parse({ ...withSkill, id: "needs-missing", name: "Needs Missing", skills: ["not-installed"] })]);
     const before = workspaceCreate.mock.calls.length;
@@ -649,10 +649,10 @@ describe("CLI role launches", () => {
       role: { ...resolution.role, id: input.roleId },
       config: {
         ...input.agentConfig,
-        systemPrompt: `[Lanes role: lane-dev r1] Lane Dev\n\n## Skill: lane-dev (${skill.file})\n\n${skill.text.trim()}`,
+        systemPrompt: `[Lanes role: lane-dev r1] Lane Dev\n\n## Skill: lane-worker (${skill.file})\n\n${skill.text.trim()}`,
       },
       prompt: input.workPrompt,
-      composition: { ...resolution.composition, skills: [{ id: "lane-dev", scope: "workspace", path: skill.file, sha256: createHash("sha256").update(skill.bytes).digest("hex"), bytes: skill.bytes.byteLength }] },
+      composition: { ...resolution.composition, skills: [{ id: "lane-worker", scope: "workspace", path: skill.file, sha256: createHash("sha256").update(skill.bytes).digest("hex"), bytes: skill.bytes.byteLength }] },
     }));
 
     await start(client, {
@@ -661,7 +661,7 @@ describe("CLI role launches", () => {
 
     const captured = agentCreate.mock.calls[0][0] as { config: { provider: string; modeId: string; systemPrompt?: string } };
     expect(captured.config).toMatchObject({ provider: "claude/claude-haiku-5-5", modeId: "full-access" });
-    expect(captured.config.systemPrompt).toContain(`## Skill: lane-dev (${skill.file})\n\n${skill.text.trim()}`);
+    expect(captured.config.systemPrompt).toContain(`## Skill: lane-worker (${skill.file})\n\n${skill.text.trim()}`);
     expect(captured).not.toHaveProperty("parent");
     expect(captured).not.toHaveProperty("prompt");
     expect(send).toHaveBeenCalledExactlyOnceWith(workPrompt);

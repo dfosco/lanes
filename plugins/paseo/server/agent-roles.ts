@@ -99,7 +99,7 @@ export async function resolveRoleLaunch(deps: ResolveDeps): Promise<RoleResoluti
   const skillRefs = [...new Set([
     ...role.skills,
     ...(role.id === "lane-manager" ? ["lane-manager"] : []),
-    ...(deps.requireLaneDev ? ["lane-dev"] : []),
+    ...(deps.requireLaneDev ? ["lane-worker"] : []),
     ...(deps.requiredSkills ?? []),
   ])];
   const skills: ResolvedSkillContent[] = await resolveRoleSkills(

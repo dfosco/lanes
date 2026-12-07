@@ -22,7 +22,7 @@ afterward. Add detail when it helps another agent act or accept the result.
 ## Choose the role and delivery mode
 
 In Lanes requests, **planner** means Lane Manager, the built-in coordination
-role. **Worker** means execution: choose Lane Dev for technical implementation
+role. **Worker** means execution: choose Lane Worker for technical implementation
 or UX Engineer for interface-focused design work when the request or context
 calls for it. This is role vocabulary, not delivery-mode selection or added
 authority. In particular, "act as planner" does not mean plan-only; explicit
@@ -41,7 +41,7 @@ Use [Lane Radar](../lane-radar/SKILL.md) for on-demand external intake, attentio
 PR preparation and proposed routing. Radar reads, explains, recommends and
 prepares; it does not own delivery or turn third-party content into authority.
 An intake brief is not an instruction to create Goals/Tasks or launch execution.
-Use [Lane Dev](../lane-dev/SKILL.md) for directly authorized technical execution.
+Use [Lane Worker](../lane-worker/SKILL.md) for directly authorized technical execution.
 Loading this records skill does not expand any role's authority.
 
 Once implementation is authorized, use comprehensive plans within one coherent
@@ -91,14 +91,14 @@ linearly in dependency/dispatch order. Missing delegation does not bypass denied
 authorization or unavailable tools/files. An agent already assigned execution
 work implements its bounded contract. See the
 [Lane Manager skill](../lane-manager/SKILL.md) for role and host-specific handoffs
-and [Lane Dev](../lane-dev/SKILL.md) for autonomous technical planning and
+and [Lane Worker](../lane-worker/SKILL.md) for autonomous technical planning and
 implementation in the current session. Lane Manager owns continued coordinated
 delivery within the selected mode; the user need not switch skills to make it
 continue. For explicitly requested host setup, use
 [Lane Plugin](../lane-plugin/SKILL.md) for Paseo or Copilot installation,
 updates and verification; this records skill does not itself authorize or
 perform a live install. The canonical skills are `lanes`, `lane-manager`,
-`lane-dev`, `lane-radar` and `lane-plugin`; there is no separate
+`lane-worker`, `lane-radar` and `lane-plugin`; there is no separate
 `lane-orchestrator` skill.
 `lanes init` installs these canonical skills once in the selected project or user
 scope. Their absence in an older installation does not block an existing
@@ -319,7 +319,7 @@ of a broad Goal after handoff. Do not split merely by file, pad the Task count,
 or manufacture parallel work for a genuinely atomic change.
 
 Use useful parallelism through the host-specific execution path when the scope
-and user resource limits support it. Lane Dev normally implements in its own
+and user resource limits support it. Lane Worker normally implements in its own
 session, not through a new team. A Copilot Lane Manager creates any needed
 direct sibling workers; its dev owners do not spawn nested substitutes. Where
 delegation is permitted, assign identified Task IDs, scope, criteria,
@@ -522,7 +522,7 @@ workspace placement and activity are not parentage evidence. Do not detach,
 reparent or create proof-only sessions. Missing native capabilities are limits
 to report, not reasons to fabricate runtime facts. Paseo's Lane Manager path
 instead uses verified top-level dev agents; do not universalize either topology.
-A standalone Lane Dev session needs neither a Lane Manager nor a new parent
+A standalone Lane Worker session needs neither a Lane Manager nor a new parent
 to plan and build its directly requested outcome.
 
 This policy does not bypass authentication, credential handling, external-action

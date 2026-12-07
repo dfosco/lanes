@@ -6,7 +6,7 @@
 |---|---|---|
 | **lanes** | `.agents/skills/lanes/SKILL.md` | Goals, atomic task requests and records, system components, evidence, history, and optional GitHub collaboration. |
 | **lane-manager** | `.agents/skills/lane-manager/SKILL.md` | Plan and coordinate continued delivery, delegating development through the current harness. |
-| **lane-dev** | `.agents/skills/lane-dev/SKILL.md` | Plan, implement and verify a requested outcome as an autonomous staff developer in its own session. |
+| **lane-worker** | `.agents/skills/lane-worker/SKILL.md` | Plan, implement and verify a requested outcome as an autonomous staff developer in its own session. |
 | **lane-radar** | `.agents/skills/lane-radar/SKILL.md` | On-demand external intake, PR preparation and proposed routing, without delegation or continued delivery. |
 | **lane-plugin** | `.agents/skills/lane-plugin/SKILL.md` | Install, update and verify the Paseo plugin or local Copilot App canvas using host-specific procedures. |
 
@@ -94,7 +94,7 @@ queue or narrower-output instructions override that default. A plan, records or
 a launch preview alone does not satisfy an authorized implementation request.
 Lane Managers delegate through the current harness; dev execution owners implement
 and verify. Lane Manager already owns continuation through the agreed outcome;
-no separate skill invocation or routine "go" is needed between tasks. Lane Dev
+no separate skill invocation or routine "go" is needed between tasks. Lane Worker
 can also take a direct request and plan/build it in its own session without
 becoming a Lane Manager. Other harnesses' Lane Managers must use available native
 sub-agents even without user steering. When no delegation primitive exists, the
@@ -132,7 +132,7 @@ container, environment variable, repository remote or workspace path.
 
 When a Lane Manager delegates work in GitHub Copilot App, its dev execution
 sessions are direct children, never grandchildren behind an intermediary
-coordinator/Squad/dev lead. A standalone Lane Dev session needs no manager.
+coordinator/Squad/dev lead. A standalone Lane Worker session needs no manager.
 The manager creates needed siblings using native `create_session`; keep them
 coordinated, user-steerable and in two-way `send_session_message` contact. Verify
 both creator fields with native session readback. A technical integration owner

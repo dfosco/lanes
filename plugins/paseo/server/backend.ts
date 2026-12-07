@@ -875,7 +875,7 @@ export async function roleLaunch(paseo: Paseo, prefs: Preferences, input: {
     canonicalPluginRoot: () => findClipsSourceRoot(paseo),
     ...(input.requireLaneDev ? { requireLaneDev: true } : {}),
     ...(input.kind === "manager" ? { requiredSkills: ["lane-manager"] } : {}),
-    ...(input.roleId === "lane-dev" ? { requiredSkills: ["lane-dev"] } : {}),
+    ...(input.roleId === "lane-dev" ? { requiredSkills: ["lane-worker"] } : {}),
     handoffThreshold: policy.handoffThreshold,
     warningThresholds: policy.warningThresholds,
     // The role resolver owns modelOrder selection; the shared validator must not substitute

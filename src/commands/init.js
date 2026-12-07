@@ -12,7 +12,7 @@ import { ensureProjectIdentity, getRegistryPath, registerProject } from '../lib/
 import { loadSkillLibrary } from 'skillshop/import';
 import { isLiveSkill } from '../lib/lane-manager-install.js';
 import { migrateStorage } from '../lib/storage-migration.js';
-import { retireLegacySkillCopies, refreshManagedSkill, recordSkillInstallations } from '../lib/installation.js';
+import { retireLegacySkillCopies, retireManagedWorkerSkill, refreshManagedSkill, recordSkillInstallations } from '../lib/installation.js';
 
 const CLIPS_LIBRARY_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -143,7 +143,7 @@ export async function chooseSkillScope(args, { input = process.stdin, output = p
 
 async function installSkills(cwd, scope) {
   const library = await loadSkillLibrary(CLIPS_LIBRARY_ROOT, { cwd });
-  const canonical = ['skill:lanes', 'skill:lane-manager', 'skill:lane-dev', 'skill:lane-radar', 'skill:lane-plugin'];
+  const canonical = ['skill:lanes', 'skill:lane-manager', 'skill:lane-worker', 'skill:lane-radar', 'skill:lane-plugin'];
   const specifiers = [...new Set([...canonical.filter(name => library.skills[name]), ...Object.keys(library.skills).filter(name => name.startsWith('skill:'))])];
   const agentDir = scope === 'project' ? resolveAgentDir(cwd) : null;
   const results = [];
@@ -166,6 +166,7 @@ async function installSkills(cwd, scope) {
     results.push({ ...result, specifier });
   }
   recordSkillInstallations(receipts);
+  retireManagedWorkerSkill(scope === 'user' ? path.join(os.homedir(), '.agents', 'skills') : path.join(agentDir, 'skills'));
 
   if (scope === 'project') {
     retireLegacySkillCopies(cwd, path.relative(cwd, agentDir));

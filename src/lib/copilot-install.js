@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { getSystemClipsDir } from './registry.js';
 
-export const COPILOT_SKILL_NAMES = ['lanes', 'lane-manager', 'lane-dev', 'lane-radar', 'lane-plugin'];
+export const COPILOT_SKILL_NAMES = ['lanes', 'lane-manager', 'lane-worker', 'lane-radar', 'lane-plugin'];
 const STATE_VERSION = 1;
 
 export function verifyCopilotPrerequisites(repositoryRoot, {
@@ -270,7 +270,7 @@ export function installCopilot({
       copilotSdkPlatform(),
     );
     verifyCanvasBuild(path.join(copilotHome, 'extensions', 'clips-workspaces'));
-    const legacyTargets = new Set(['clips', 'clips-dev', 'clips-copilot'].map(name => targetIdentity(path.join(copilotHome, 'skills', name))));
+    const legacyTargets = new Set(['clips', 'clips-dev', 'clips-copilot', 'lane-dev'].map(name => targetIdentity(path.join(copilotHome, 'skills', name))));
     const retained = [];
     const currentTargets = new Set(results.map(entry => targetIdentity(entry.target)));
     for (const prior of previous?.targets || []) {

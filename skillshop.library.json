@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "exports": {
     "skill:lanes": "./.agents/skills/lanes",
-    "skill:lane-dev": "./.agents/skills/lane-dev",
+    "skill:lane-worker": "./.agents/skills/lane-worker",
     "skill:lane-manager": "./.agents/skills/lane-manager",
     "skill:lane-radar": "./.agents/skills/lane-radar",
     "skill:lane-plugin": "./.agents/skills/lane-plugin",
     "skill:clips": "./.agents/skills/lanes",
-    "skill:clips-dev": "./.agents/skills/lane-dev",
-    "skill:loopz": "./.agents/skills/lane-dev"
+    "skill:clips-dev": "./.agents/skills/lane-worker",
+    "skill:loopz": "./.agents/skills/lane-worker"
   }
 }

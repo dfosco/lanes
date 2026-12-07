@@ -79,7 +79,7 @@ It installs these user-scoped directory links:
 | `~/.copilot/skills/lanes-copilot` | `plugins/copilot/skills/lanes-copilot` |
 | `~/.copilot/skills/lanes` | `.agents/skills/lanes` |
 | `~/.copilot/skills/lane-manager` | `.agents/skills/lane-manager` |
-| `~/.copilot/skills/lane-dev` | `.agents/skills/lane-dev` |
+| `~/.copilot/skills/lane-worker` | `.agents/skills/lane-worker` |
 | `~/.copilot/skills/lane-radar` | `.agents/skills/lane-radar` |
 | `~/.copilot/skills/lane-plugin` | `.agents/skills/lane-plugin` |
 
@@ -100,7 +100,7 @@ The installer replaces the extension checkout's `node_modules` through `npm ci`.
 GitHub documents direct extension discovery under `~/.copilot/extensions` and
 project extensions under `.github/extensions`; this installer uses user scope.
 It does not create a canvas in a running session. Start a new Copilot session,
-ask it to open **Lanes**, and check that `lanes`, `lane-manager`, `lane-dev`,
+ask it to open **Lanes**, and check that `lanes`, `lane-manager`, `lane-worker`,
 `lane-radar`, `lane-plugin`, and `lanes-copilot` appear in its skills. Select an existing Lanes project. To create
 one, run this checkout's `node /path/to/lanes-copilot/src/cli.js init` from that
 project first, or use Initialize for the current session's Git directory.

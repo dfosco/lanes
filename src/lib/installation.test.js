@@ -89,7 +89,7 @@ describe('local installation switching', () => {
       expect(state.mode).toBe('dev');
       expect(fs.realpathSync(path.join(globalRoot, '@dfosco', 'lanes'))).toBe(path.resolve(process.cwd()));
       expect(fs.readFileSync(path.join(project, '.agents', 'skills', 'lanes', 'SKILL.md'), 'utf8')).toBe(fs.readFileSync(path.resolve('.agents/skills/lanes/SKILL.md'), 'utf8'));
-      expect(fs.readdirSync(path.join(project, '.agents', 'skills'))).toEqual(['lane-dev', 'lane-manager', 'lane-plugin', 'lane-radar', 'lanes']);
+      expect(fs.readdirSync(path.join(project, '.agents', 'skills'))).toEqual(['lane-manager', 'lane-plugin', 'lane-radar', 'lane-worker', 'lanes']);
       expect(fs.existsSync(path.join(state.prod_package, 'src', 'cli.js'))).toBe(true);
 
       execFileSync(process.execPath, [devCli, 'prod'], { cwd: project, env });
@@ -97,7 +97,7 @@ describe('local installation switching', () => {
       expect(state.mode).toBe('prod');
       expect(fs.readFileSync(path.join(project, '.agents', 'skills', 'lanes', 'SKILL.md'), 'utf8')).toBe('prod skill 1.3.2\n');
       expect(fs.existsSync(path.join(project, '.agents', 'skills', 'loopz'))).toBe(false);
-      expect(fs.existsSync(path.join(project, '.agents', 'skills', 'lane-dev'))).toBe(false);
+      expect(fs.existsSync(path.join(project, '.agents', 'skills', 'lane-worker'))).toBe(false);
       expect(fs.existsSync(path.join(project, '.agents', 'skills', 'lane-radar'))).toBe(false);
       expect(fs.existsSync(path.join(project, '.agents', 'skills', 'lane-plugin'))).toBe(false);
       expect(fs.existsSync(path.join(project, '.agents', 'skills', 'lane-manager'))).toBe(false);
@@ -107,7 +107,7 @@ describe('local installation switching', () => {
       execFileSync(process.execPath, [devCli, 'dev'], { cwd: project, env });
       expect(JSON.parse(fs.readFileSync(statePath, 'utf8')).mode).toBe('dev');
       expect(fs.readFileSync(path.join(project, '.agents', 'skills', 'lanes', 'SKILL.md'), 'utf8')).toBe(fs.readFileSync(path.resolve('.agents/skills/lanes/SKILL.md'), 'utf8'));
-      expect(fs.readdirSync(path.join(project, '.agents', 'skills'))).toEqual(['lane-dev', 'lane-manager', 'lane-plugin', 'lane-radar', 'lanes']);
+      expect(fs.readdirSync(path.join(project, '.agents', 'skills'))).toEqual(['lane-manager', 'lane-plugin', 'lane-radar', 'lane-worker', 'lanes']);
       expect(fs.readFileSync(env.FAKE_NPM_LOG, 'utf8').trim().split('\n')).toEqual(['root -g', 'link', 'root -g', 'root -g']);
     } finally { fs.rmSync(root, { recursive: true, force: true }); }
   }, 15000);

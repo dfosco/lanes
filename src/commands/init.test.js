@@ -10,7 +10,7 @@ import { chooseSkillScope, setupGitExclude } from './init.js';
 
 const tempDirs = [];
 const cliPath = path.resolve(process.cwd(), 'src', 'cli.js');
-const bundledSkills = ['lane-dev', 'lane-manager', 'lane-plugin', 'lane-radar', 'lanes'];
+const bundledSkills = ['lane-manager', 'lane-plugin', 'lane-radar', 'lane-worker', 'lanes'];
 
 function createGitRepo() {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'clips-init-'));
@@ -167,7 +167,7 @@ describe('setupGitExclude', () => {
     execFileSync(process.execPath, [cliPath, 'init', '--skills-scope', 'project'], { cwd, env });
     expect(fs.existsSync(skill)).toBe(true);
     expect(fs.existsSync(path.join(cwd, '.agents', 'skills', 'lane-manager', 'SKILL.md'))).toBe(true);
-    expect(fs.existsSync(path.join(cwd, '.agents', 'skills', 'lane-dev', 'SKILL.md'))).toBe(true);
+    expect(fs.existsSync(path.join(cwd, '.agents', 'skills', 'lane-worker', 'SKILL.md'))).toBe(true);
     expect(fs.existsSync(path.join(cwd, '.agents', 'skills', 'loopz'))).toBe(false);
     expect(fs.readFileSync(skill, 'utf8')).toContain(`name: ${name}`);
     fs.writeFileSync(skill, 'stale skill\n');
@@ -239,5 +239,26 @@ describe('setupGitExclude', () => {
     expect(fs.readFileSync(path.join(root, 'clips', 'notes.md'), 'utf8')).toBe('unknown user notes');
     expect(fs.readFileSync(path.join(root, 'clips-dev', 'SKILL.md'), 'utf8')).toBe('modified legacy skill');
     expect(fs.existsSync(path.join(root, 'lanes', 'SKILL.md'))).toBe(true);
+  });
+
+  it('replaces an unchanged managed user Lane Dev skill without deleting local files', () => {
+    const cwd = createGitRepo();
+    const home = path.join(cwd, 'home');
+    const state = path.join(cwd, 'system-clips');
+    const env = { ...process.env, LANES_HOME: '', HOME: home, CLIPS_HOME: state };
+    const old = path.join(home, '.agents', 'skills', 'lane-dev');
+    fs.mkdirSync(old, { recursive: true });
+    fs.mkdirSync(state);
+    fs.writeFileSync(path.join(old, 'SKILL.md'), 'managed dev skill');
+    fs.writeFileSync(path.join(old, 'notes.md'), 'local notes');
+    fs.writeFileSync(path.join(state, 'installation.json'), JSON.stringify({
+      skill_installations: { [old]: { files: {
+        'SKILL.md': createHash('sha256').update('managed dev skill').digest('hex'),
+      } } },
+    }));
+    execFileSync(process.execPath, [cliPath, 'init', '--global'], { cwd, env });
+    expect(fs.existsSync(path.join(old, 'SKILL.md'))).toBe(false);
+    expect(fs.readFileSync(path.join(old, 'notes.md'), 'utf8')).toBe('local notes');
+    expect(fs.readFileSync(path.join(old, '..', 'lane-worker', 'SKILL.md'), 'utf8')).toMatch(/^name: lane-worker$/m);
   });
 });

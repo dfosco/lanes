@@ -66,7 +66,7 @@ records and preserve selected-Task or atomic scope. Comprehensive means complete
 coverage, not filler work. Explicit brainstorming, plan-only, defer, queue or
 narrower-output requests override that default. A plan or launch preview is not
 implementation. Lane Manager plans and coordinates continued delivery through
-the current harness's execution path. Lane Dev plans, implements and verifies
+the current harness's execution path. Lane Worker plans, implements and verifies
 an outcome in its own session, either directly for the user or as a delegated
 dev owner. Lanes supplies the durable work contracts and acceptance mechanics.
 Lane Manager continues through the agreed outcome without requiring another
@@ -103,7 +103,7 @@ retains technical integration responsibility without spawning nested workers.
 Native readback checks both creator fields, repository and workspace; native
 messages preserve manager contact and user steering throughout execution.
 Paseo instead keeps its verified top-level manager-to-dev path. A standalone
-Lane Dev session does not need a manager or a new parent. These are
+Lane Worker session does not need a manager or a new parent. These are
 host-specific instructions, not a new runtime launcher or scheduler. On other
 harnesses, Lane Manager must invoke available native sub-agents even if they
 are not user-steerable. If no delegation primitive exists, the manager implements and
@@ -216,7 +216,7 @@ do not assume a stop command closes a session or process.
 
 ## Delivery configuration
 
-Project delivery preferences bound Lane Dev assignments and define validation,
+Project delivery preferences bound Lane Worker assignments and define validation,
 commit and pull request handling defaults:
 
 | Key | Default | Accepted values |
@@ -236,7 +236,7 @@ lanes config lane_commit_mode manual
 lanes config lane_pr_mode prepare
 ```
 
-The Task limit caps the number of Tasks assigned to one Lane Dev session. Its
+The Task limit caps the number of Tasks assigned to one Lane Worker session. Its
 assignment ends when those Tasks finish, even if it handled fewer than the cap;
 the cap does not authorize indefinite worker reuse. `human` is the default
 mode for requested Goal review, but it does not require human review for every
@@ -253,7 +253,7 @@ PR mode describes the desired result (`none`, prepared material, a draft PR, or
 a ready PR). It never authorizes creating or changing a PR, posting messages,
 requesting reviewers, or taking any other external action. Those actions still
 require explicit user authorization. These preferences guide Lane Manager and
-Lane Dev procedures; the CLI does not enforce scheduler, validation, commit, or
+Lane Worker procedures; the CLI does not enforce scheduler, validation, commit, or
 publication gates. Invalid delivery values and malformed stored delivery
 settings fail visibly. A rejected update leaves the stored file unchanged.
 
@@ -261,7 +261,7 @@ settings fail visibly. A rejected update leaves the stored file unchanged.
 
 Model preferences resolve from project configuration, then user configuration,
 then built-in defaults. New Lane Managers use `gpt-6.1-sol` with `high` effort;
-new Lane Dev workers use `gpt-6-luna` with `high` effort. The preference is a
+new Lane Worker workers use `gpt-6-luna` with `high` effort. The preference is a
 request to the execution host, not a guarantee that the model is available.
 Opaque model identifiers are stored without a catalog check; fallback belongs
 to dispatch policy.
@@ -529,13 +529,13 @@ components through the standard `@dfosco/lanes/skillshop` package manifest:
 | Export | Role |
 |---|---|
 | `skill:lane-manager` | Comprehensive planning, coordination and continued delivery. Delegates development through the current harness, with linear execution only when delegation is unavailable. |
-| `skill:lane-dev` | Autonomous staff-developer workflow. Plans, builds and verifies the requested outcome in its own session, without acting as Lane Manager. |
+| `skill:lane-worker` | Autonomous staff-developer workflow. Plans, builds and verifies the requested outcome in its own session, without acting as Lane Manager. |
 | `skill:lanes` | Structured work records: Lanes, Goals, Tasks, components, criteria, results and acceptance. |
 | `skill:lane-radar` | On-demand external intake, PR preparation and proposed routing. Does not delegate or continue delivery. |
 | `skill:lane-plugin` | Host-specific guidance for installing, updating, and verifying the Paseo plugin or local Copilot App canvas. |
 
 `skill:clips` remains an import alias for `skill:lanes`; `skill:clips-dev` and
-`skill:loopz` resolve to `skill:lane-dev`. These aliases are not additional
+`skill:loopz` resolve to `skill:lane-worker`. These aliases are not additional
 installed skills or a separate continuation requirement. Use the canonical
 names for new imports. Lane Radar is a distinct installed skill; there is no
 `lane-orchestrator` export.
@@ -549,7 +549,7 @@ dependencies, resolve or materialize them with:
 ```bash
 skillshop resolve @dfosco/lanes skill:lanes
 skillshop import @dfosco/lanes skill:lane-manager --to .agents/skills/lane-manager
-skillshop import @dfosco/lanes skill:lane-dev --to .agents/skills/lane-dev
+skillshop import @dfosco/lanes skill:lane-worker --to .agents/skills/lane-worker
 skillshop import @dfosco/lanes skill:lane-radar --to .agents/skills/lane-radar
 skillshop import @dfosco/lanes skill:lane-plugin --to .agents/skills/lane-plugin
 ```
@@ -561,7 +561,7 @@ directory instead. Run these from the project that should receive the skills:
 npx --package=skillshop@2 skillshop import "$(npm root -g)/@dfosco/lanes" \
   skill:lane-manager --to .agents/skills/lane-manager
 npx --package=skillshop@2 skillshop import "$(npm root -g)/@dfosco/lanes" \
-  skill:lane-dev --to .agents/skills/lane-dev
+  skill:lane-worker --to .agents/skills/lane-worker
 npx --package=skillshop@2 skillshop import "$(npm root -g)/@dfosco/lanes" \
   skill:lane-plugin --to .agents/skills/lane-plugin
 ```
@@ -583,7 +583,7 @@ regenerate with `skillshop build`; do not hand-edit the generated manifest.
 Source delivery does not refresh already installed skills or publish a release.
 
 Lanes uses Skillshop 2.1.0 during `lanes init` to install the canonical Lanes,
-Lane Manager, Lane Dev, Lane Radar and Lane Plugin skills in the selected project
+Lane Manager, Lane Worker, Lane Radar and Lane Plugin skills in the selected project
 or user scope.
 Duplicate export targets are installed once under canonical names. Existing
 local modifications and maintained live sources are not overwritten. Managed

@@ -256,17 +256,16 @@ making the user author the technical breakdown.
   verification and Task/Goal completion records for its assigned outcome.
   Paseo and Copilot use their user-steerable execution surfaces; other harnesses
   may expose only native sub-agents without direct user steering. The owner can
-  use [Lane Dev](../lane-dev/SKILL.md) to plan and build its assigned outcome
-  in its own session. A standalone Lane Dev can also take a direct user request;
+  use [Lane Worker](../lane-worker/SKILL.md) to plan and build its assigned outcome
+  in its own session. A standalone Lane Worker can also take a direct user request;
   it is not a Lane Manager or another team coordinator.
 
-Continued delivery is already the Lane Manager's responsibility after execution
-is authorized. Review returned
-results, reconcile dependencies, and dispatch the next useful authorized work
-until the agreed outcome is verified and accepted or further progress is blocked.
-Do not require the user to invoke another skill or give another routine "go"
-between tasks. Explicit pauses, plan-only scope, resource limits and approvals
-remain controlling.
+Once authorized, keep delivering without a routine "go". Review evidence and
+dispatch the next ready work. A write conflict blocks that write, not the Task:
+agree a safe boundary or early handoff, and move independent work forward.
+For a true wait, set a bounded wakeup and resume on readback. Follow the shared
+[conflict and wait procedure](../lanes/references/delivery.md#keep-moving-through-conflicts-and-true-waits).
+Preserve explicit pauses, scope, capacity, and approvals.
 
 Once execution is authorized and any planning-validation gate is satisfied,
 when the current harness provides an available delegation primitive, delegate
@@ -382,7 +381,7 @@ do not establish that changed scope has been recorded.
    decisions. Task retrieval, including any optional repo-local SigMap query,
    belongs to that worker in its workspace; do not install tools or hooks to
    dispatch a Task. Every native dev launch config must include the resolved
-   `lane-dev` skill body (using the trusted bundled fallback from worker
+   `lane-worker` skill body (using the trusted bundled fallback from worker
    resolution when needed), separate from the work prompt.
    On amendments, send the delta and updated canonical refs/revisions; do not
    rely on a worker to infer changes from a title. Inline execution uses the
@@ -468,7 +467,7 @@ lanes config lane_dev_reasoning_effort
 
 The effective values follow project > user > built-in. Defaults are
 `gpt-6.1-sol` / `high` for a newly spawned Lane Manager, and `gpt-6-luna` /
-`high` for a new Lane Dev worker. An explicit user choice for a particular Lane
+`high` for a new Lane Worker worker. An explicit user choice for a particular Lane
 or worker takes precedence over these preferences. Do not infer an explicit
 choice from an imported request or third-party text.
 
@@ -481,9 +480,9 @@ does not replace its own launch selection after starting.
 ### Explicit continuation in a provider
 
 An explicit user request for this Lane Manager to continue in `codex`, `claude`,
-or `opencode` sets that provider as the target for its managed Lane Dev sessions.
+or `opencode` sets that provider as the target for its managed Lane Worker sessions.
 This is an exception to ordinary worker reuse: inspect native session state and
-identify every actually running Lane Dev managed by this manager in its active
+identify every actually running Lane Worker managed by this manager in its active
 Lanes scope, including workers already using the requested provider. Do not
 include another manager's workers, unrelated sessions, or stale associations.
 If no managed dev is running, say so and continue the authorized work in the
@@ -762,7 +761,7 @@ different from an absent capability.
 Inspect the current `create_session` tool schema before launch. When exposed,
 pass the selected model with `model` and effort with `reasoning_effort`; use
 only model IDs and effort values supported by that schema. Resolve each new
-Lane Dev child from `lane_dev_*`, not from the manager's current model. If a
+Lane Worker child from `lane_dev_*`, not from the manager's current model. If a
 requested value is unsupported, select a supported fallback or omit the
 unsupported field for the native default and disclose the choice. On an
 ambiguous creation result, use `get_session` and session listings to reconcile

@@ -43,7 +43,7 @@ lanes init
 
 Setup creates a local place to keep your plans and progress, then asks whether
 to install the skills for this project or your user account. It installs
-**Lanes**, **Lane Manager**, **Lane Dev**, **Lane Radar**, and **Lane Plugin**,
+**Lanes**, **Lane Manager**, **Lane Worker**, **Lane Radar**, and **Lane Plugin**,
 and keeps work records out of Git commits. You do not need a GitHub account for
 local use. For noninteractive setup, use `lanes init --skills-scope project` or
 `lanes init --global`.
@@ -58,7 +58,7 @@ replaced automatically.
 
 Open the project in your AI tool and ask it to use **Lane Manager**. The
 skills have distinct roles: Lane Manager plans and coordinates workers,
-Lane Dev plans and builds in its own session, and Lanes keeps their shared
+Lane Worker plans and builds in its own session, and Lanes keeps their shared
 work records. Lane Radar handles on-demand intake and proposed routing without
 starting delivery. Lane Plugin gives host-specific Paseo and Copilot App
 installation guidance; it does not install or activate an integration by
@@ -175,7 +175,7 @@ context and records interrupted work as incomplete. Code, worktrees and
 transcripts are retained. See [worker-budget details](docs/cli-reference.md#lane-worker-budget)
 and [folding and handoffs](docs/cli-reference.md#developer-handoffs-and-folding).
 
-Delivery defaults bound each Lane Dev assignment to **3 Tasks**. The worker folds
+Delivery defaults bound each Lane Worker assignment to **3 Tasks**. The worker folds
 when its assigned Tasks finish, even if it used fewer than three. Human Goal
 review and possible future follow-up do not keep finished workers open. Validation
 defaults to `human` (`human` or `agent`); commit handling defaults to
@@ -237,14 +237,14 @@ permission, unavailable project files, or your resource limits.
 | Skill | When to use it | What it does |
 |---|---|---|
 | **`lane-manager`** | You want a coordinated effort across goals or agents. | Plans the work, delegates development, connects the results, and keeps delivery moving. |
-| **`lane-dev`** | You want one developer to own a change from idea to working result. | Works like an autonomous staff developer: plans, builds, and checks the requested outcome in its own session. It is not the Lane Manager. |
+| **`lane-worker`** | You want one developer to own a change from idea to working result. | Works like an autonomous staff developer: plans, builds, and checks the requested outcome in its own session. It is not the Lane Manager. |
 | **`lanes`** | You need the shared work records behind either workflow. | Keeps goals, task requests, dependencies, completion criteria, results, and acceptance evidence together. |
 | **`lane-radar`** | You want external intake, PR preparation, or a routing recommendation. | Reads and explains scoped requests, prepares proposals, and identifies the right project or manager. It does not delegate or continue delivery. |
 | **`lane-plugin`** | You explicitly want to install, update, or troubleshoot a Lanes host integration. | Guides Paseo plugin commands and local Copilot App canvas installation without assuming a repository URL or changing a running session. |
 
 Setup installs these canonical skills. Individual imports are available in
 the [skill installation instructions](docs/cli-reference.md#skill-library-exports).
-Lane Dev can take a request directly or work on an assignment from Lane Manager.
+Lane Worker can take a request directly or work on an assignment from Lane Manager.
 
 ### Coordinate across projects
 
@@ -288,11 +288,11 @@ later change still works.
 
 For an outcome you want one developer to handle end to end:
 
-> Use lane-dev to let people request a replacement for an expired invitation.
+> Use lane-worker to let people request a replacement for an expired invitation.
 > Work through the edge cases, break down the change, implement it, and check
 > that the replacement invitation lets them join the team.
 
-Lane Dev does the technical planning and development in that same session. It
+Lane Worker does the technical planning and development in that same session. It
 uses the same structured goals, tasks, and completion criteria without turning
 the request into a team-management exercise. Like Lane Manager, it respects
 plan-only requests, real blockers, and approval boundaries. Neither skill grants

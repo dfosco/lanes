@@ -70,7 +70,7 @@ describe("built-in roles", () => {
     expect(byId["deep-reasoning"].skills).toEqual([]);
     expect(byId["fast-implementation"].instructions).toBe("");
     expect(byId["lane-manager"].skills).toEqual(["lane-manager"]);
-    expect(byId["lane-dev"].skills).toEqual(["lane-dev"]);
+    expect(byId["lane-dev"].skills).toEqual(["lane-worker"]);
   });
 });
 

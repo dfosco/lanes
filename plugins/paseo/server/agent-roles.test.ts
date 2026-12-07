@@ -227,15 +227,15 @@ describe("manual precedence and defaults", () => {
   it("composes actual skill content and preserves a caller systemPrompt", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "role-skill-"));
     try {
-      fs.mkdirSync(path.join(dir, "lane-dev"));
-      fs.writeFileSync(path.join(dir, "lane-dev", "SKILL.md"), "LANE DEV SKILL BODY");
-      const withSkill = role({ skills: ["lane-dev"] });
+      fs.mkdirSync(path.join(dir, "lane-worker"));
+      fs.writeFileSync(path.join(dir, "lane-worker", "SKILL.md"), "LANE DEV SKILL BODY");
+      const withSkill = role({ skills: ["lane-worker"] });
       const result = await resolve(fakePaseo(), [withSkill], {
         skillRoots: [{ scope: "workspace", dir }], systemPrompt: "Caller policy first.",
       });
       expect(result.config.systemPrompt?.startsWith("Caller policy first.")).toBe(true);
       expect(result.config.systemPrompt).toContain("LANE DEV SKILL BODY");
-      expect(result.composition.skills).toEqual([expect.objectContaining({ id: "lane-dev", scope: "workspace" })]);
+      expect(result.composition.skills).toEqual([expect.objectContaining({ id: "lane-worker", scope: "workspace" })]);
       expect(result.prompt).toBe("WORK");
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });

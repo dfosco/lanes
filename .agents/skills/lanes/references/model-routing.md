@@ -4,7 +4,7 @@ This reference defines two independent decisions. Model routing is owned by Lane
 
 ## Manager: initial model routing
 
-Before launching an authorized Lane Dev, assess the bounded work contract, not just its title. Consider uncertainty, coupling, known dependencies, user speed/cost preference, available models and supported host capabilities. Choose the least costly capable model; do not infer capability from a model name alone.
+Before launching an authorized Lane Worker, assess the bounded work contract, not just its title. Consider uncertainty, coupling, known dependencies, user speed/cost preference, available models and supported host capabilities. Choose the least costly capable model; do not infer capability from a model name alone.
 
 For Paseo launches through the Lanes plugin, let the plugin apply the durable `model_routing_policy`. A plain start infers `lane-manager` for a Lane and `lane-dev` for a Goal or Task; it submits the role to the plugin's ranked route resolver, which checks provider readiness and quota, then applies each ranked model's saved `modelEffort`. If a built-in Lane role has no qualified model order, its saved provider order and provider-scoped role defaults determine the fallback. Do not translate a saved preference into a manual `--provider` override. Inspect the dry-run resolution and native launch readback to confirm the selected provider/model and effort.
 

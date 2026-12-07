@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { copilotSdkPlatform, installCopilot, rollbackCopilotInstall, verifyCopilotPrerequisites } from './copilot-install.js';
 
 const roots = [];
-const coreSkills = ['lanes', 'lane-manager', 'lane-dev', 'lane-radar', 'lane-plugin'];
+const coreSkills = ['lanes', 'lane-manager', 'lane-worker', 'lane-radar', 'lane-plugin'];
 function writeRootRuntime(root) {
   fs.mkdirSync(path.join(root, 'src'), { recursive: true });
   fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ name: '@dfosco/clips', version: '1.8.0', type: 'module', dependencies: { 'fixture-runtime': '1.0.0' } }));

@@ -15,7 +15,20 @@ export function installLanesSkills({
     if (!fs.statSync(path.join(source, 'SKILL.md')).isFile()) throw new Error(`${name} source is missing SKILL.md`);
     return { name, source };
   });
-  return sources.flatMap(({ name, source }) => installLiveSkill({ ...options, name, source }));
+  const results = sources.flatMap(({ name, source }) => installLiveSkill({ ...options, name, source }));
+  const canonicalRoot = fs.realpathSync(sourceRoot);
+  for (const { target } of results.filter(({ target }) => path.basename(target) === 'lane-worker')) {
+    const retired = path.join(path.dirname(target), 'lane-dev');
+    let stat;
+    try { stat = fs.lstatSync(retired); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+    if (!stat?.isSymbolicLink()) continue;
+    const source = path.resolve(path.dirname(retired), fs.readlinkSync(retired));
+    if (path.basename(source) !== 'lane-dev') continue;
+    let parent;
+    try { parent = fs.realpathSync(path.dirname(source)); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+    if (parent === canonicalRoot) fs.unlinkSync(retired);
+  }
+  return results;
 }
 
 export const installClipsSkills = installLanesSkills;
