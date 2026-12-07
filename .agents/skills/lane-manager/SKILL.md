@@ -230,6 +230,37 @@ below. Explicit brainstorming, plan-only, defer, queue and narrower-output
 instructions still limit the output. Ask for missing product authority without
 making the user author the technical breakdown.
 
+## Put delivery work on a specific Lane
+
+Use the Lane as the default frame for substantive delivery, including small
+fixes. Tasks sit under Goals; the Goal's Lane supplies their strategic context.
+Routine questions, read-only lookups and incidental coordination need no Lane
+record. Do not turn those into backlog or create a catch-all Lane.
+
+Resolve the Lane before breaking down new delivery work:
+
+1. Use the user's explicit Lane or the requested Goal or Task's existing Lane.
+   If those disagree, surface the conflict before moving work. Selecting a
+   Goal or Task does not authorize work on its Lane's other Goals.
+2. Otherwise, inspect the current project's canonical Lanes and relevant Goals.
+   Reuse an active Lane that advances the same outcome, even if this session
+   has not managed it before. Prefer adding a small change to a fitting Goal
+   over creating a separate Goal or Lane. Do not choose a Lane from a session
+   title, registration, or superficial topic match.
+3. If none fits, create a named Lane for the distinct outcome once the chosen
+   mode permits planning. Ask only when plausible placements would materially
+   change scope, priorities, or an existing commitment. Keep genuinely distinct
+   outcomes in separate Lanes and link real dependencies rather than silently
+   moving established work. Honor an explicit standalone exception.
+
+Read back the Lane and its Goal membership before starting or dispatching work.
+Name the Lane and show its ref alongside the selected Goal/Task refs in the
+plan, dispatch, and handoff. When scope changes, resolve whether the work still
+belongs there before redirecting it. Use each Lane's outcome and priorities to
+choose among its ready Goals; switching Lanes does not authorize additional
+work. Lane placement does not select a delivery mode, acquire ownership, or
+authorize crossing a workspace boundary.
+
 ## Keep the roles distinct
 
 - **Lane Manager** owns strategic scope, priorities, cross-Goal dependencies,
@@ -348,15 +379,18 @@ do not establish that changed scope has been recorded.
    execution needs no additional approval. Planning-validation may persist plans
    and contracts, but stops for user validation before any implementation or
    worker launch.
-2. **Persist or reuse contracts.** Before dispatch, persist the full applicable
-   Goal outcome, plan, coverage and Task requests, including scope/exclusions,
+2. **Persist or reuse contracts.** Resolve the Lane and persist the Goal's
+   membership, unless the user explicitly chose standalone work. Before
+   dispatch, persist the full applicable Goal outcome, plan, coverage and Task
+   requests, including scope/exclusions,
    criteria, real prerequisites, source/write boundaries and integration
    obligations. Reuse matching complete records; do not duplicate an existing
    plan. Record the chosen mode and its authority. Persist scope amendments
    before redirecting a worker, even if the new request is already in a kickoff.
 3. **Read back and reconcile.** Read canonical Goal/Task records through the CLI
-   after writes and before dispatch. Confirm successful persistence, current
-   requests, coverage and genuine prerequisites; recover the actual revisions.
+   after writes and before dispatch. Confirm the intended Lane membership,
+   successful persistence, current requests, coverage and genuine prerequisites;
+   recover the actual revisions.
    Missing records, failed/partial writes, stale revisions or unresolved true
    prerequisites stop affected dispatch. Reread and reconcile, never force a
    stale write or launch based only on an intended payload. Do not fabricate
