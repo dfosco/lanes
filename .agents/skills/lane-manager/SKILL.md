@@ -833,7 +833,8 @@ Use the supported Paseo `update_agent` API (or inspect the installed CLI help
 before using its equivalent), then read the agent back and confirm the exact ID
 and title. Use native metadata to verify identity, assignment, and permission.
 
-For new Paseo work, prefer the plugin's automatic role route. A plain `start`
+For new Paseo worker dispatch on a host with the Lanes plugin, use the plugin's
+automatic role route. A plain `start`
 for a Lane infers `lane-manager`; a Goal or Task infers `lane-dev`. With no
 `--provider`, the plugin applies the saved ranked Routing policy, provider
 quota checks, per-entry effort and provider-scoped role defaults. Do not turn a
@@ -849,20 +850,21 @@ provider/model override, discover that model's supported `--thinking` values
 before choosing an effort; for manual fallback, use the discovered `--thinking`
 values instead of assuming an effort ID.
 
-Do not use a raw creation command to bypass the automatic quota preflight.
-If the routed launcher is unavailable, refresh the host usage reports and check
-the applicable quota for each configured candidate in order **before** creating
-anything. Do not probe a candidate by starting a worker. If none has verified
-headroom, keep the work pending. After creation, report startup only after
-native readback confirms execution; a returned agent ID alone means created.
+If the installed plugin's routed launch is blocked, do not treat that as a
+missing plugin or fall back to `paseo.create_agent`, `paseo run`, or a raw API
+call. Keep the Task pending and report the routing error. A model rejection
+does not authorize copying the manager's model into a worker launch.
+Do not probe quota or model access by starting workers. After creation, report
+startup only after native readback confirms execution; a returned agent ID alone
+means created.
 
-Inspect supported host capabilities and existing agents. When the optional
-Lanes Paseo plugin's agent-role registry is installed, a role may supply launch
-candidates and role guidance (see
-[plugin-owned roles](../lanes/references/paseo.md#plugin-owned-roles-and-the-workspace-environment));
-it is not required, and no native Paseo profile list is consulted. Without it,
-choose the model, permissions and effort manually from live discovery.
-For new sessions, use a documented top-level workspace launch path such as
+Inspect supported host capabilities and existing agents. The plugin's
+[agent-role registry](../lanes/references/paseo.md#plugin-owned-roles-and-the-workspace-environment)
+supplies launch candidates and role guidance without consulting native Paseo
+profiles. If the plugin is confirmed absent,
+manually check fresh host quota and capabilities for configured candidates in
+order. If none has verified headroom, leave the work pending. Otherwise use a
+documented top-level workspace launch path such as
 `workspace.agents.create` through an unscoped client when the installed version
 supports it. Check actual readback with `paseo inspect <agent-id> --json`:
 `ParentAgentId: null` establishes top-level parentage. Missing parentage is not

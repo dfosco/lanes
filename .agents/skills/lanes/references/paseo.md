@@ -219,6 +219,13 @@ require `--provider`; omit them to use the saved role route. `--speed` is only
 available on the manual provider path (pass the feature explicitly with a role
 and provider).
 
+An installed Lanes plugin reports native child creation by a registered manager
+of an enabled workspace and steers that manager back to the routed launcher.
+This is detection after creation, not a veto: Paseo exposes parent identity in
+the post-create event, not the pre-create request. The notice does not interrupt,
+archive, or replace the child. It does not cover unassociated managers or
+top-level native launches without a host-reported parent.
+
 Examples of provider/model/settings are illustrative: use values returned by
 live discovery. The provider-only query lists ready models and permission modes;
 provider/model queries include thinking/features. Add `--thinking <id>` to

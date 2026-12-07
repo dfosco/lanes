@@ -290,6 +290,26 @@ describe("lane environment lifecycle", () => {
     expect(results.filter((result) => result?.config.title === "🧭 Ship it")).toHaveLength(1);
   });
 
+  it("steers an observed manager after a native child launch, without touching unrelated or routed agents", async () => {
+    const env = service({ workspaces: { ws1: { enabled: true } } });
+    const { paseo, sent, creates } = fakePaseo();
+    const request = await env.beforeAgentCreate(createRequest("/repo/one"), paseo);
+    await env.onAgentCreated({ id: "manager", workspaceId: "ws1", title: request!.config.title });
+    await env.reportUnroutedManagerChild({ id: "routed", parentAgentId: null, provider: "codex" }, paseo);
+    await env.reportUnroutedManagerChild({ id: "helper", parentAgentId: "worker", provider: "codex" }, paseo);
+    expect(sent).toEqual([]);
+    expect(warnings).toEqual([]);
+
+    await env.reportUnroutedManagerChild({ id: "unrouted", parentAgentId: "manager", provider: "codex" }, paseo);
+    expect(sent).toEqual([{
+      agentId: "manager", text: expect.stringContaining("bypassing the Lanes routing and quota preflight"),
+      options: { activeTurnBehavior: "steer" },
+    }]);
+    expect(sent[0].text).toContain("--dry-run --json");
+    expect(warnings).toEqual([expect.stringContaining("native child unrouted")]);
+    expect(creates).toEqual([]);
+  });
+
   it("does not claim for disabled workspaces, the internal agents or when the manager feature is off", async () => {
     const { paseo } = fakePaseo();
     const disabled = service({ workspaces: { ws1: { enabled: false } } });

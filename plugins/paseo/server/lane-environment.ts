@@ -5,6 +5,7 @@ import { constants } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { PaseoApi } from "@getpaseo/client";
+import type { PluginHookAgent } from "@getpaseo/plugin/server";
 import {
   composeRoleTitle, formerManagerTitle, topicOf, type LaneEnvironmentSettings,
   type LaneEnvironmentWorkspaceView,
@@ -400,6 +401,25 @@ export function createLaneEnvironment(dependencies: LaneEnvironmentDependencies)
         });
       } catch (error) {
         warn(`[paseo] Lanes manager confirmation failed for ${agent.id}: ${String(error)}`);
+      }
+    },
+
+    async reportUnroutedManagerChild(agent: Pick<PluginHookAgent, "id" | "parentAgentId" | "provider">, paseo: PaseoApi): Promise<void> {
+      const { id, parentAgentId, provider } = agent;
+      if (!parentAgentId) return;
+      try {
+        const [state, current] = await Promise.all([store.read(), settings()]);
+        if (!Object.entries(state.workspaces).some(([workspaceId, record]) =>
+          record.managerId === parentAgentId && effectiveActivation(current, workspaceId, record).enabled)) return;
+        const warning = `Lane Manager ${parentAgentId} created native child ${id} (${provider}), bypassing the Lanes routing and quota preflight.`;
+        warn(`[paseo] ${warning}`);
+        await paseo.agents.ref(parentAgentId).send([
+          warning,
+          "Do not launch a replacement until you reconcile the child's native state and any active writes. Preserve its work and follow the normal handoff and fold procedure.",
+          "Use `node <Lanes-checkout>/plugins/paseo/cli.js start --project <project> --ref <task> --workspace <workspace-id> --dry-run --json` for the next dispatch; omit `--provider` to use Routing. If resolution succeeds, rerun without `--dry-run` when authorized. If the routed path is unavailable, leave the Task pending instead of calling native agent creation.",
+        ].join("\n\n"), { activeTurnBehavior: "steer" });
+      } catch (error) {
+        warn(`[paseo] Could not check or notify Lane Manager ${parentAgentId} about native child ${id}: ${String(error)}`);
       }
     },
 

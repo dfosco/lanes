@@ -84,7 +84,10 @@ export default function contribute(server: PluginServerContext) {
     server.before("agent.session_open", (_input, { paseo }) => { resources.bind(paseo); }),
     // Lanes environment: create-before may claim the first manager; after-hooks only confirm or observe.
     server.before("agent.create", async ({ request }, { paseo }) => laneEnvironment.beforeAgentCreate(request, paseo)),
-    server.on("agent.created", (event) => laneEnvironment.onAgentCreated(event.agent)),
+    server.on("agent.created", async ({ agent }, { paseo }) => {
+      await laneEnvironment.onAgentCreated(agent);
+      await laneEnvironment.reportUnroutedManagerChild(agent, paseo);
+    }),
     server.on("workspace.created", (event) => laneEnvironment.onWorkspaceCreated(event.workspace)),
     ...(["agent.created", "agent.closed", "agent.turn_started", "agent.turn_ended", "agent.permission_requested",
       "agent.permission_resolved", "agent.archived", "workspace.created", "workspace.archived"] as const)
