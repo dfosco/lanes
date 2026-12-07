@@ -359,6 +359,10 @@ On Paseo, the agent-send tool exposes `activeTurnBehavior`, and the CLI exposes
 `queue` and `interrupt`; the pinned `@getpaseo/client` 0.11.2
 `ActiveTurnBehavior` type accepts only `interrupt` and `steer`.
 
+If a host cannot steer mid-turn, the requested steer waits until the turn ends.
+Do not assume the worker read it; deliberately choose whether to wait or
+interrupt instead.
+
 ## Keep assigned work and optional Paseo execution in sync
 
 An ordinary dev agent can take a direct user request, maintain its agreed

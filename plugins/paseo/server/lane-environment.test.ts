@@ -386,7 +386,7 @@ describe("lane environment lifecycle", () => {
     expect(result.workspace.demoted.map((entry) => entry.agentId)).toEqual(["a1"]);
   });
 
-  it("sends the Lane Manager guidance to the promoted running session", async () => {
+  it("sends Lane Manager guidance to the promoted idle session without an active-turn behavior", async () => {
     const fake = fakePaseo({ agents: [
       { id: "candidate", workspaceId: "ws1", cwd: "/repo/one", title: "Work on login", archivedAt: null, status: "idle", activeTurn: null, pendingPermissions: [], runtimeInfo: null },
     ] });
@@ -397,6 +397,8 @@ describe("lane environment lifecycle", () => {
     expect(fake.sent[0].agentId).toBe("candidate");
     expect(fake.sent[0].text).toContain("ROLE GUIDANCE");
     expect(fake.sent[0].text).toContain("Reconcile the current Lanes records and the assigned scope");
+    // The test candidate is idle, so this one-time assignment message starts its turn.
+    expect(fake.sent[0].options).toBeUndefined();
   });
 
   it("replaces an archived former manager without renaming or restoring it", async () => {

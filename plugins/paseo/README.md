@@ -420,6 +420,15 @@ readback/action. Managers must recheck assignments and resources before acting.
 Process exit behavior is provider-owned; the plugin verifies the native lifecycle
 acknowledgment rather than claiming independent OS proof for every descendant.
 
+If a provider cannot steer mid-turn, the requested steer waits until the turn
+ends; do not assume the manager read it, and decide deliberately whether to
+wait or interrupt.
+
+The separate manager-assignment send provides one-time guidance without an
+`activeTurnBehavior`. Its tested path promotes an existing idle agent, so plain
+send starts a turn; `assignManager` checks workspace and archive state but does
+not guard that the candidate remains idle before sending.
+
 Cooldown is reserved before send because a timed-out request may already have
 arrived. One failed manager does not stop other notices. Invalid settings fail
 closed. Disabling monitoring or unloading the plugin cancels future advice;

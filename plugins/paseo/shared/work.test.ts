@@ -144,8 +144,10 @@ describe("generated work execution contexts", () => {
       expect(prompt).toContain("read and act on a steer at the next step while the turn continues");
       expect(prompt).toContain("request any quiet window explicitly with its duration");
       expect(prompt).toContain("queue only for a stated reason");
+      expect(prompt).toContain("If the host cannot steer mid-turn, the message waits until the turn ends");
+      expect(prompt).toContain("do not assume it was read");
       expect(prompt).toContain("interrupt only to stop wrong, harmful or out-of-scope work");
-      expect(prompt).toContain("if a turn ends without acknowledgment or action on a steer, follow up");
+      expect(prompt).toContain("follow up if the turn ends without acknowledgment or action");
     }
   });
 
