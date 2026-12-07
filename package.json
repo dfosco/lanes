@@ -1,6 +1,6 @@
 {
   "name": "@dfosco/lanes",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "description": "Local-first planning and change-record workflow CLI",
   "type": "module",
   "bin": {

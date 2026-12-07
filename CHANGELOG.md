@@ -1,5 +1,14 @@
 # Lanes
 
+## 3.2.0
+
+- Improve Paseo Lane worker routing, provider-quota handling, and provider-aware
+  continuation.
+- Rename Lane Dev to Lane Worker and refine worker lifecycle and delivery
+  guidance.
+- Add steer-by-default guidance for Lane Managers and workers, including Paseo
+  launch prompts and fallback behavior for providers that cannot steer mid-turn.
+
 ## 3.1.0
 
 - Check Paseo's provider quotas before starting workers, try configured
