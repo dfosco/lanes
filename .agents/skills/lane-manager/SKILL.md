@@ -745,6 +745,10 @@ unreachable worker or exhausted resource allowance. Do not relabel these as
 the concrete blocker and continue independent authorized work. Never invent a
 running session or promise automatic resumption.
 
+## Steer running workers by default
+
+Use the [shared messaging rule](../lanes/SKILL.md#steer-running-workers-by-default).
+
 ## Select the host-specific session path
 
 Inspect the current harness and its actual exposed tools/help before selecting

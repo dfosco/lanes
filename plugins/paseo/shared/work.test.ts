@@ -134,6 +134,21 @@ describe("generated work execution contexts", () => {
     expect(prompt).toContain("a pending human Goal review does not keep an idle worker assigned");
   });
 
+  it("includes the steer-by-default rule in manager and worker launch prompts", () => {
+    const prompts = [
+      promptFor({ kind: "lane", ref: "#l001", title: "Vision" }),
+      promptFor(task),
+    ];
+    for (const prompt of prompts) {
+      expect(prompt).toContain("Steer running-agent updates by default");
+      expect(prompt).toContain("read and act on a steer at the next step while the turn continues");
+      expect(prompt).toContain("request any quiet window explicitly with its duration");
+      expect(prompt).toContain("queue only for a stated reason");
+      expect(prompt).toContain("interrupt only to stop wrong, harmful or out-of-scope work");
+      expect(prompt).toContain("if a turn ends without acknowledgment or action on a steer, follow up");
+    }
+  });
+
   it("passes the same Goal/Task context through CLI previews, CLI/server agents and workspace attachments", async () => {
     const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "lane-dev-context-")));
     const cli = fileURLToPath(new URL("../../../src/cli.js", import.meta.url));
@@ -147,14 +162,20 @@ describe("generated work execution contexts", () => {
       run("goal", "create", JSON.stringify({ title: "Local goal" }));
       run("task", "create", "g1", JSON.stringify({ title: "Local task" }));
       setAgentRoleSource({ read: async () => ({ status: "ready", revision: "test", values: { roles: builtInRoles() } }) });
-      const laneDevSkillFile = fs.realpathSync(path.join(root, ".agents", "skills", "lane-dev", "SKILL.md"));
-      const laneDevSkill = fs.readFileSync(laneDevSkillFile, "utf8").trim();
+      const laneWorkerSkillFile = fs.realpathSync(path.join(root, ".agents", "skills", "lane-worker", "SKILL.md"));
+      const laneWorkerSkill = fs.readFileSync(laneWorkerSkillFile, "utf8").trim();
       const driver = { invokePluginRpc: async (_plugin: string, _method: string, input: any) => ({
         role: { id: input.roleId, name: "Lane Dev", revision: 1 }, source: "manual", selectedIndex: null,
-        config: { ...input.agentConfig, systemPrompt: `[Lanes role: lane-dev r1] Lane Dev\n\n## Skill: lane-dev (${laneDevSkillFile})\n\n${laneDevSkill}` },
+        config: { ...input.agentConfig, systemPrompt: `[Lanes role: lane-dev r1] Lane Dev\n\n## Skill: lane-worker (${laneWorkerSkillFile})\n\n${laneWorkerSkill}` },
         prompt: input.workPrompt, composition: { instructions: false, marker: "[Lanes role: lane-dev r1]", delivery: "system_prompt", skills: [] }, attempts: [],
       }) };
-      const createAgent = vi.fn(async (_options: any) => ({ id: "dev-agent", workspaceId: "w1" }));
+      const sendPrompt = vi.fn(async (_prompt: string) => {});
+      const createAgent = vi.fn(async (_options: any) => ({
+        id: "dev-agent",
+        workspaceId: "w1",
+        refresh: async () => ({ agent: { id: "dev-agent", workspaceId: "w1", status: "idle" } }),
+        send: sendPrompt,
+      }));
       const createWorkspace = vi.fn(async (_options: any) => ({ id: "new-workspace" }));
       const paseo: any = {
         projects: { list: async () => ({ projects: [{ projectId: "p1", projectKind: "git", projectRootPath: root }] }) },
@@ -179,7 +200,7 @@ describe("generated work execution contexts", () => {
         const options = { project: root, ref: target.ref, provider: "codex/model", workspace: "w1", features: [] };
         const preview = await start(paseo, { ...options, "dry-run": true }, driver);
         expect(preview.prompt).toBe(expectedPrompt);
-        expect(preview.config.systemPrompt).toContain(laneDevSkill);
+        expect(preview.config.systemPrompt).toContain(laneWorkerSkill);
         expect(createAgent).not.toHaveBeenCalled();
         await start(paseo, options, driver);
         await startWork(paseo, { agent: "codex/model", featureValues: {} } as any, {
@@ -187,10 +208,11 @@ describe("generated work execution contexts", () => {
           agentConfig: { provider: "codex/model", modeId: "full-access", featureValues: {} } as any,
         });
         expect(createAgent).toHaveBeenCalledTimes(2);
+        expect(sendPrompt).toHaveBeenNthCalledWith(1, expectedPrompt);
+        expect(sendPrompt).toHaveBeenNthCalledWith(2, expectedPrompt);
         for (const [created] of createAgent.mock.calls) {
           expect(created).toMatchObject({
-            prompt: expectedPrompt,
-            config: { provider: "codex/model", modeId: "full-access", systemPrompt: expect.stringContaining(laneDevSkill) },
+            config: { provider: "codex/model", modeId: "full-access", systemPrompt: expect.stringContaining(laneWorkerSkill) },
             labels: { "clips.ref": target.ref, "clips.projectId": "p1", "clips.kind": target.kind },
           });
         }
@@ -200,6 +222,7 @@ describe("generated work execution contexts", () => {
           source: expect.objectContaining({ kind: "worktree", cwd: root, action: "branch-off" }),
         }));
         createAgent.mockClear();
+        sendPrompt.mockClear();
       }
     } finally {
       setAgentRoleSource(null);

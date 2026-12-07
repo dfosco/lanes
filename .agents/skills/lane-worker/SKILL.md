@@ -188,6 +188,11 @@ interface or file boundary as soon as the dependent worker can use it, without
 claiming final verification. The manager owns delivery wakeups; a standalone
 worker may watch its own bounded assignment under the same rules.
 
+Read and act on a steer at your next step; it does not end your assignment or
+change who owns the Task. Run long-running commands in the background so a
+steer is not stuck behind a foreground command. If you need a quiet window,
+request it explicitly and say how long; urgent corrections may still arrive.
+
 1. **Reconcile.** Inspect scoped records, relevant source changes, collaborator results,
    verification evidence, and user input. Establish what is complete, active,
    waiting, or contradicted before taking on more work.

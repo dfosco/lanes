@@ -344,6 +344,21 @@ the concrete constraint briefly. There is no minimum worker quota; the configure
 Lane concurrency ceiling still applies. In Paseo, Lane Manager hands off to a
 verified top-level dev owner. Copilot instead uses the manager's direct children.
 
+## Steer running workers by default
+
+Send updates to a running worker as a steer by default. The worker reads and
+acts on the message at its next step, then continues its turn. Queue only for a
+stated reason, at minimum when the worker requested a quiet window or when the
+change would invalidate in-flight verification or an atomic, irreversible step.
+Interrupt only to stop wrong, harmful or out-of-scope work. A steer is not
+delivered until the worker acknowledges it or acts on it; if the turn ends
+without either, follow up.
+
+On Paseo, the agent-send tool exposes `activeTurnBehavior`, and the CLI exposes
+`paseo agent send --behavior`. The verified tool and CLI document `steer`,
+`queue` and `interrupt`; the pinned `@getpaseo/client` 0.11.2
+`ActiveTurnBehavior` type accepts only `interrupt` and `steer`.
+
 ## Keep assigned work and optional Paseo execution in sync
 
 An ordinary dev agent can take a direct user request, maintain its agreed
