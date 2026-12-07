@@ -2,6 +2,7 @@
 import { defineRpc, defineSettings } from "@getpaseo/plugin";
 import { z } from "zod";
 import { FULL_ACCESS_MODE } from "./permission-modes";
+import { withoutSavedFlex } from "./provider-features";
 
 const featureValue = z.union([z.boolean(), z.string()]);
 const providerFeature = z.discriminatedUnion("type", [
@@ -30,10 +31,10 @@ const providerFeature = z.discriminatedUnion("type", [
 export const preferences = defineSettings({
   id: "preferences",
   scope: "host",
-  version: 4,
+  version: 5,
   migrate: (values, fromVersion) => {
     const current = typeof values === "object" && values !== null ? values as Record<string, any> : {};
-    return {
+    const migrated = {
       ...current,
       ...(fromVersion < 2 ? { thinkingOptionId: "", featureValues: {} } : {}),
       ...(fromVersion < 3 ? { modeId: FULL_ACCESS_MODE } : {}),
@@ -42,6 +43,19 @@ export const preferences = defineSettings({
           manager: { provider: "", featureValues: current.featureValues ?? {}, modeId: current.modeId ?? FULL_ACCESS_MODE },
           dev: { provider: "", featureValues: current.featureValues ?? {}, modeId: current.modeId ?? FULL_ACCESS_MODE },
         },
+      } : {}),
+    };
+    if (fromVersion >= 5) return migrated;
+    const clean = (values: unknown) => values && typeof values === "object" && !Array.isArray(values)
+      ? withoutSavedFlex({ ...values }) : values;
+    return {
+      ...migrated,
+      featureValues: clean(migrated.featureValues),
+      ...(migrated.roles ? {
+        roles: Object.fromEntries(Object.entries(migrated.roles).map(([role, options]) => [
+          role, options && typeof options === "object" && "featureValues" in options
+            ? { ...options, featureValues: clean(options.featureValues) } : options,
+        ])),
       } : {}),
     };
   },

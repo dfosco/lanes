@@ -8,6 +8,7 @@ import { existsSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { FULL_ACCESS_MODE, resolvePermissionMode } from "./shared/permission-modes.ts";
+import { launchFeatures } from "./shared/provider-features.ts";
 import { branchName, branchPrefix, matchesWorkspace, executionFor, isActiveAgent, promptFor, workspaceTitle } from "./shared/work.ts";
 
 import { acquireLaunchLock } from "./server/launch-lock.ts";
@@ -220,7 +221,7 @@ async function providerOptions(client, cwd, agent, thinkingOptionId) {
     provider: agent,
     thinkingOptions: model.thinkingOptions ?? [],
     defaultThinkingOptionId: model.defaultThinkingOptionId ?? null,
-    features: features.features ?? [],
+    features: launchFeatures(provider, features.features ?? []),
     featureError: features.error ?? null,
     permissionModes: modes.modes?.length ? modes.modes : entry.modes ?? [],
     defaultModeId: entry.defaultModeId ?? null,
@@ -321,7 +322,7 @@ async function manualLaunch(client, root, options, target, agent) {
     cwd: root,
     ...(options.thinking ? { thinkingOptionId: options.thinking } : {}),
   });
-  const features = featuresResult.features ?? [];
+  const features = launchFeatures(provider, featuresResult.features ?? []);
   if ((options.speed || options.features?.length) && featuresResult.error) {
     fail(`Paseo could not discover provider features: ${featuresResult.error}`);
   }

@@ -8,7 +8,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { agentRoleDefinition, builtInRoles, agentRolesSettings } from "../shared/agent-roles";
 import { preferences } from "../shared/contracts";
 import { promptFor } from "../shared/work";
-import { roleLaunch, startWork } from "./backend";
+import { readAgentOptions, roleLaunch, startWork } from "./backend";
 import { setAgentRoleSource } from "./agent-role-source";
 import { registerAgentRoles } from "./agent-roles-register";
 import { start } from "../cli.js";
@@ -17,6 +17,10 @@ const cli = fileURLToPath(new URL("../../../src/cli.js", import.meta.url));
 const pluginManifestId = JSON.parse(fs.readFileSync(fileURLToPath(new URL("../paseo-plugin.json", import.meta.url)), "utf8")).id;
 const NOW = Date.now();
 const fresh = new Date(NOW - 60_000).toISOString();
+const codexSpeed = {
+  id: "service_tier", label: "Speed", type: "select", value: "flex",
+  options: [{ id: "default", label: "Normal", isDefault: true }, { id: "flex", label: "Flex" }, { id: "priority", label: "Fast" }],
+};
 
 const modes = [
   { id: "full-access", label: "Full access", colorTier: "dangerous" },
@@ -308,6 +312,22 @@ describe("role launches through the backend", () => {
     expect(manual.config).not.toHaveProperty("featureValues");
   }, 20_000);
 
+  it("omits Codex Flex from settings and saved routes, and rejects an explicit request", async () => {
+    setRoles(builtInRoles());
+    const { paseo } = fakePaseo(root, { usedPct: 96, codexUsedPct: 20, features: [codexSpeed] });
+    const prefs = preferences.schema.parse({ roles: { dev: { featureValues: { service_tier: "flex" } } } });
+    const options = await readAgentOptions(paseo, { projectId: "p1", provider: "codex/gpt-6-luna" });
+    expect(options.speedFeature).toMatchObject({ value: null, options: [{ id: "default" }, { id: "priority" }] });
+
+    const input = { root, projectId: "p1", kind: "dev" as const, roleId: "design-engineer", workPrompt };
+    const automatic = await roleLaunch(paseo, prefs, input);
+    expect(automatic.config.provider).toBe("codex/gpt-6-luna");
+    expect(automatic.config.featureValues?.service_tier).toBeUndefined();
+    await expect(roleLaunch(paseo, prefs, {
+      ...input, agentConfig: { provider: "codex/gpt-6-luna", featureValues: { service_tier: "flex" } },
+    })).rejects.toThrow(/service_tier.*invalid/i);
+  }, 20_000);
+
   it("skips an exhausted provider and uses the next eligible model from the saved order", async () => {
     setRoles(builtInRoles());
     const { paseo, workspaceCreate, agentCreate } = fakePaseo(root, { usedPct: 96, codexUsedPct: 20 });
@@ -491,6 +511,15 @@ describe("CLI role launches", () => {
     composition: { instructions: true, skills: [], marker: "[Lanes role: fast-implementation r1]", delivery: "system_prompt" },
     attempts: [{ index: 0, agent: "claude/claude-haiku-5-5", code: "selected", message: "ok" }],
   };
+
+  it("rejects manual Codex Flex even when Paseo advertises it", async () => {
+    process.env.LANES_HOME = path.join(root, "home");
+    const client = cliClient();
+    client.providers.listFeatures = async () => ({ features: [codexSpeed] });
+    await expect(start(client, {
+      project: root, ref: target, provider: "codex/gpt-6-luna", speed: "flex", "dry-run": true,
+    })).rejects.toThrow("Choose: default (Normal), priority (Fast).");
+  });
 
   it("dry-run resolves through the plugin RPC with the manifest plugin ID and reports the resolution without creating anything", async () => {
     process.env.LANES_HOME = path.join(root, "home");

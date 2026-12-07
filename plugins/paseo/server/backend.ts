@@ -26,6 +26,7 @@ import {
   promptFor, workspaceTitle, type AgentInfo, type WorkspaceInfo,
 } from "../shared/work";
 import { entryReasoningEffort, orderedRoleRoutes, roleRouteAgents, routingKeyForRole } from "../shared/model-routing";
+import { launchFeatures, withoutSavedFlex } from "../shared/provider-features";
 
 type Paseo = PluginHandlerContext["paseo"];
 type LocalProject = Project & { root: string; configPath: string };
@@ -642,7 +643,7 @@ async function providerFeatures(paseo: Paseo, root: string, provider: string, th
     cwd: root,
     ...(thinkingOptionId ? { thinkingOptionId } : {}),
   });
-  return { features: result.features ?? [], error: result.error ?? null };
+  return { features: launchFeatures(provider, result.features ?? []), error: result.error ?? null };
 }
 
 async function providerPermissionModes(
@@ -792,10 +793,9 @@ async function agentConfiguration(
   const thinkingOptionId = override && !automaticRoute
     ? override.thinkingOptionId || undefined
     : roleDefaults ? roleDefaults.reasoningEffort || undefined : preferences.thinkingOptionId || undefined;
-  const featureValues = automaticRoute
-    ? (Object.keys(rolePreferences.featureValues).length ? rolePreferences.featureValues : preferences.featureValues)
-    : override ? override.featureValues : Object.keys(rolePreferences.featureValues).length
-      ? rolePreferences.featureValues : preferences.featureValues;
+  const savedFeatures = Object.keys(rolePreferences.featureValues).length ? rolePreferences.featureValues : preferences.featureValues;
+  const featureValues = override && !automaticRoute ? override.featureValues
+    : provider === "codex" ? withoutSavedFlex(savedFeatures) : savedFeatures;
   const requestedModeId = override?.modeId ?? rolePreferences.modeId ?? preferences.modeId ?? FULL_ACCESS_MODE;
   if (thinkingOptionId && !model.thinkingOptions?.some((option) => option.id === thinkingOptionId)) {
     throw new Error(`Thinking option ${thinkingOptionId} is unavailable for ${selected}.`);

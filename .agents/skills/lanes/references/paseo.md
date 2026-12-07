@@ -217,7 +217,8 @@ guidance.
 Model-specific `--thinking`, `--mode`, `--permission`, and `--feature` options
 require `--provider`; omit them to use the saved role route. `--speed` is only
 available on the manual provider path (pass the feature explicitly with a role
-and provider).
+and provider). Lanes offers Normal and Fast for Codex when advertised by Paseo.
+Flex is not supported by Lanes, even if the native provider catalog lists it.
 
 An installed Lanes plugin reports native child creation by a registered manager
 of an enabled workspace and steers that manager back to the routed launcher.
