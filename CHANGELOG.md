@@ -1,5 +1,12 @@
 # Lanes
 
+## 3.3.0
+
+- Add Lane Curator for independent factual architecture discovery and contextual knowledge curation, including direct user interviews.
+- Add local revisioned knowledge journals, context-weighted recall, evidence-backed critique and revalidation, and non-destructive archival.
+- Compute freshness from temporal decay and normalized local/global gross Git churn; surface stale, expired, unknown and challenged opinions for review.
+- Strengthen intent and behavior guidance and expose independent incremental curation checkpoints.
+
 ## 3.2.0
 
 - Improve Paseo Lane worker routing, provider-quota handling, and provider-aware

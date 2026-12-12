@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { getSystemClipsDir } from './registry.js';
 
-export const COPILOT_SKILL_NAMES = ['lanes', 'lane-manager', 'lane-worker', 'lane-radar', 'lane-plugin'];
+export const COPILOT_SKILL_NAMES = ['lanes', 'lane-manager', 'lane-worker', 'lane-radar', 'lane-plugin', 'lane-curator'];
 const STATE_VERSION = 1;
 
 export function verifyCopilotPrerequisites(repositoryRoot, {
