@@ -619,3 +619,7 @@ with `lanes config collaboration true`. Use `lanes goal unlink <ref>` or `--all`
 to keep local history while leaving existing remote issues unchanged. The legacy
 `lanes track` command remains only for compatibility. These optional workflows do
 not change task acceptance.
+
+## Architecture and contextual knowledge
+
+Follow the [curation contract](references/curation.md) for structural architecture discovery, contextual recall, skepticism and critique, and lightweight intent/behavior definition. Knowledge is opinion, not instruction. Curator maintains independent architecture and knowledge checkpoints. Use the existing behavior field by default for material observable behavior changes; preserve original intent and deviations.

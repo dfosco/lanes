@@ -17,6 +17,8 @@ import { runHistoryCommand } from './commands/history.js';
 import { runLabelCommand } from './commands/label.js';
 import { runAttachmentCommand } from './commands/attachment.js';
 import { runHandoffCommand } from './commands/handoff.js';
+import { runKnowledgeCommand } from './commands/knowledge.js';
+import { runCuratorCommand, runArchitectureCommand } from './commands/curator.js';
 import { runReviewCommand } from './commands/review.js';
 import { runUpgradeCommand } from './commands/upgrade.js';
 import { switchInstallation, dispatchProd } from './lib/installation.js';
@@ -68,6 +70,9 @@ Commands:
   attachment <action>    Attach and read live Markdown, URL, issue, and PR references
   handoff record <ref>   Preserve developer context on its Goal before folding
   review <action>        Request, inspect, decide, and materialize CR reviews
+  knowledge <action>     Recall, record, critique, and review contextual opinions
+  curator <action>       Plan incremental curation and record checkpoints
+  architecture <action>  Discover components and tracked source
   upgrade                Update the global npm installation to latest stable
   record <action> [args]  Manage optional legacy CR and ADR records
   sync [ref]              Explicitly sync GitHub when collaboration is enabled
@@ -126,6 +131,9 @@ const commands = {
   attachment: runAttachmentCommand,
   handoff: runHandoffCommand,
   review: runReviewCommand,
+  knowledge: runKnowledgeCommand,
+  curator: runCuratorCommand,
+  architecture: runArchitectureCommand,
   task: runTaskCommand,
   record: runRecordCommand,
   view: runViewCommand,

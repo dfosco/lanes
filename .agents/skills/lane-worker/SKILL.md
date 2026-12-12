@@ -479,3 +479,7 @@ Send a final account of completed outcomes, relevant refs, verification, deliver
 state, and material exceptions. Return results to the actual Lane Manager when
 there is one. During execution, focus progress updates on consequential findings
 and decisions rather than asking the user to manage ordinary engineering work.
+
+## Historical learning
+
+Follow the [curation contract](../lanes/references/curation.md) before material implementation. Discover relevant architecture; recall opinions by current intent and conditions. Independently evaluate applicability, freshness and evidence. Record material challenges, counterexamples and observed deviations in the handoff or knowledge reactions. Use lightweight behavior scenarios for material observable changes. A standalone worker checks incremental curation at acceptance; a delegated worker returns evidence to its manager before folding.

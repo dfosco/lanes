@@ -218,3 +218,7 @@ network, locked dependencies, or destination is unavailable, report the
 specific blocker rather than inventing a command or claiming partial success.
 Do not request or print credentials. Do not publish, migrate, remove, or change
 unrelated user configuration as part of plugin setup.
+
+## Contextual knowledge
+
+Follow the [curation contract](../lanes/references/curation.md) for material plugin work when the project store is available. Treat historical opinions as fallible and context-specific. Record material counterevidence without altering instructions or claiming unverified host capabilities.
