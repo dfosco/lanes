@@ -221,4 +221,4 @@ unrelated user configuration as part of plugin setup.
 
 ## Contextual knowledge
 
-Follow the [curation contract](../lanes/references/curation.md) for material plugin work when the project store is available. Treat historical opinions as fallible and context-specific. Record material counterevidence without altering instructions or claiming unverified host capabilities.
+For material plugin work, when the Lanes skill and project store are available, follow its curation contract. Treat historical opinions as fallible and context-specific. Record material counterevidence without altering instructions or claiming unverified host capabilities. This installation skill remains standalone; do not require another skill to install the integration.
