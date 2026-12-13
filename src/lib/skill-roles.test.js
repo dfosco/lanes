@@ -101,6 +101,10 @@ afterEach(() => {
 });
 
 describe('documented role decisions (not live model compliance)', () => {
+  it('keeps canonical launch skills within the host 64 KiB limit', () => {
+    for (const name of names) expect(Buffer.byteLength(skills[name], 'utf8'), name).toBeLessThanOrEqual(65536);
+  });
+
   it('packages consistent delivery gates with portable skill links', () => {
     const delivery = fs.readFileSync(path.resolve('.agents/skills/lanes/references/delivery.md'), 'utf8');
     for (const name of ['lanes', 'lane-manager', 'lane-worker']) {

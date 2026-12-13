@@ -98,3 +98,14 @@ current clean commit, summary, and records (array of ref/revision pairs for
 knowledge; empty for architecture). Checkpoint only completed analysis.
 Separate source facts and opinions even when discovered in one session.
 The CLI is not a scheduler; invoke the Curator skill for interpretation.
+
+## Manager and worker cadence
+
+Before material planning, discover affected architecture and recall opinions using
+current intent and conditions. Use the existing Goal behavior field by default
+for observable changes. At Goal acceptance or Lane closure, perform or request
+bounded incremental curation through Lane Curator when authorized and capacity
+permits. Workers return failed approaches, counterevidence and observed results
+before folding. A standalone worker checks incremental curation on acceptance.
+Report deferred work instead of claiming automatic reflection. Protect the user's
+attention and maintenance budget; never silently narrow the agreed outcome.

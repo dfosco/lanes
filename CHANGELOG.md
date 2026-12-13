@@ -1,5 +1,11 @@
 # Lanes
 
+## 3.3.1
+
+- First published Curator release: context-first knowledge, separate architecture discovery, user interviews, critique, weighted churn freshness and incremental GC.
+- Keep Lane Manager launch guidance below the host skill-size limit by moving detailed curation guidance into the shared reference. Add a regression check for the limit.
+- Supersede the unpublished 3.3.0 release candidate without moving its tag.
+
 ## 3.3.0
 
 - Add Lane Curator for independent factual architecture discovery and contextual knowledge curation, including direct user interviews.

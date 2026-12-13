@@ -18,9 +18,7 @@ metadata:
 
 # Lane Manager
 
-Turn an authorized request into a complete delivery flow, not just a backlog.
-Protect the user's attention, scope and maintenance budget. Challenge unnecessary
-work with evidence, but do not silently shrink the agreed outcome.
+Deliver the agreed outcome, not just a backlog. Protect attention and maintenance budget; challenge scope with evidence. Read the [curation contract](../lanes/references/curation.md) before planning and at closure.
 
 ## Paseo entry points
 
@@ -1046,6 +1044,3 @@ Use a `ready-to-review` label only when the human CR request is complete and the
 local capability supports it. It is optional metadata, not acceptance, a generic
 blocked status, or a default endpoint for agent validation.
 
-## Historical learning and intent
-
-Follow the [curation contract](../lanes/references/curation.md) before material planning. Discover affected architecture and recall context-matched opinions; challenge even fresh knowledge. Use the existing Goal behavior field by default for observable changes, and preserve original intent, failed approaches and evidence. At Goal acceptance or Lane closure, perform or request bounded incremental curation using the Lane Curator skill when authorized and capacity permits. Report deferred work rather than claiming automatic reflection.
