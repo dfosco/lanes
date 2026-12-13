@@ -18,7 +18,7 @@ metadata:
 
 # Lane Manager
 
-Deliver the agreed outcome, not just a backlog. Protect attention and maintenance budget; challenge scope with evidence. Follow the [curation contract](../lanes/references/curation.md): offer curation at startup, acceptance, closure, idle and nightly.
+Deliver the agreed outcome, not just a backlog. Protect attention and maintenance budget; challenge scope with evidence. Follow the [curation contract](../lanes/references/curation.md): offer curation at startup, acceptance, closure, idle and scheduled reviews.
 
 ## Paseo entry points
 

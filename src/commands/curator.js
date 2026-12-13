@@ -1,6 +1,7 @@
 // Independent factual discovery, historical worklists, instruction audits and offers.
 import fs from 'node:fs';
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { getClipsDir,getRepoRoot,readGoalWithTasks,formatRef } from '../lib/core.js';
 import { discoverGoals } from '../lib/goal-discovery.js';
@@ -9,7 +10,7 @@ import { listComponents } from '../lib/components.js';
 import { withRecordLock,appendJsonEvent,readJsonEvents } from '../lib/journal.js';
 import { readJsonInput } from '../lib/json-input.js';
 import { worktree } from '../lib/knowledge.js';
-import { cadenceOffer,cadencePolicy,offerResponse,isInstructionPath,instructionReceipt,STREAMS } from '../lib/curator-cadence.js';
+import { cadenceOffer,cadencePolicy,changeSchedule,offerResponse,isInstructionPath,instructionReceipt,STREAMS } from '../lib/curator-cadence.js';
 const print=x=>console.log(JSON.stringify(x,null,2));
 
 function state(name='checkpoints.jsonl'){
@@ -62,6 +63,18 @@ function policy(){
   const file=state('policy.json');
   return cadencePolicy(fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):{});
 }
+function setSchedule(args){
+  const file=state('policy.json');
+  return withRecordLock(file,()=>{
+    const next=changeSchedule(policy(),args);
+    const tmp=file+'.'+randomUUID()+'.tmp';
+    try{
+      fs.writeFileSync(tmp,JSON.stringify(next,null,2)+'\n',{flag:'wx',mode:0o600});
+      fs.renameSync(tmp,file);
+    }finally{if(fs.existsSync(tmp))fs.unlinkSync(tmp);}
+    return next;
+  });
+}
 export function runArchitectureCommand(args){
   if(!args.length||args[0]==='--help'){console.log('Usage: lanes architecture discover [component or path]');return;}
   if(args[0]!=='discover')throw new Error('Unknown architecture command');
@@ -70,12 +83,13 @@ export function runArchitectureCommand(args){
 }
 export function runCuratorCommand(args){
   if(!args.length||args[0]==='--help'){
-    console.log('Usage: lanes curator plan [--all] | due <start|goal-accepted|lane-closed|idle|nightly> | offer <point> | respond <json> | offers | policy | checkpoint <json> | history');return;
+    console.log('Usage: lanes curator plan [--all] | due <start|goal-accepted|lane-closed|idle|scheduled> | offer <point> | respond <json> | offers | policy | schedule [nightly|weekly] [--day monday] [--hour 2] [--time-zone Europe/Amsterdam] | checkpoint <json> | history');return;
   }
   const file=state(),events=readJsonEvents(file),action=args[0];
   if(action==='history'&&args.length===1)return print(events);
   if(action==='plan'&&(args.length===1||args.length===2&&args[1]==='--all'))return print(plan(events,args.includes('--all')));
   if(action==='policy'&&args.length===1)return print(policy());
+  if(action==='schedule')return print(args.length===1?policy():setSchedule(args.slice(1)));
   if(action==='offers'&&args.length===1)return print(readJsonEvents(state('offers.jsonl')));
   if(['due','offer'].includes(action)&&args.length===2){
     const offersFile=state('offers.jsonl'),compute=()=>cadenceOffer({point:args[1],plan:plan(readJsonEvents(file)),checkpoints:readJsonEvents(file),offers:readJsonEvents(offersFile),policy:policy()});

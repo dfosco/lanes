@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {cadenceOffer,cadencePolicy,nightKey,offerResponse,instructionReceipt,isInstructionPath} from './curator-cadence.js';
+import {cadenceOffer,cadencePolicy,nightKey,scheduleWindow,changeSchedule,offerResponse,instructionReceipt,isInstructionPath} from './curator-cadence.js';
 const now=new Date('2026-03-29T01:30:00Z');
 const policy={time_zone:'Europe/Amsterdam'};
 const record=(ref,revision=1)=>({ref,revision});
@@ -27,6 +27,22 @@ describe('Curator offers',()=>{
     expect(due('nightly',[],{checkpoints}).offer).toBe(false);
     expect(due('nightly',[],{checkpoints:checkpoints.slice(0,2)}).offer).toBe(true);
     expect(()=>cadencePolicy({nightly_hour:24})).toThrow('Invalid');
+  });
+  it('supports weekly local calendar windows and preserves event triggers',()=>{
+    const weekly=changeSchedule(cadencePolicy(policy),['weekly','--day','monday','--hour','2']);
+    const monday=new Date('2026-03-30T00:00:00Z');
+    expect(scheduleWindow(now,weekly)).toBe('2026-03-23');
+    expect(scheduleWindow(monday,weekly)).toBe('2026-03-30');
+    expect(scheduleWindow(new Date('2026-03-29T23:59:00Z'),weekly)).toBe('2026-03-23');
+    const offer=due('scheduled',[],{policy:weekly,now:monday});
+    expect(offer.frequency).toBe('weekly');
+    expect(due('nightly',[],{policy:weekly,now:new Date('2026-04-02T00:00:00Z'),offers:[{offer_id:offer.offer_id,decision:'offered'}]}).offer).toBe(false);
+    expect(due('scheduled',[],{policy:weekly,now:new Date('2026-04-06T00:00:00Z'),offers:[{offer_id:offer.offer_id,decision:'offered'}]}).offer).toBe(true);
+    expect(due('lane-closed',[record('#l001')],{policy:weekly}).offer).toBe(true);
+    expect(changeSchedule(weekly,['nightly'])).toMatchObject({frequency:'nightly',weekly_day:'monday',time_zone:'Europe/Amsterdam'});
+    expect(()=>changeSchedule(weekly,['weekly','--day','funday'])).toThrow('Invalid');
+    expect(()=>changeSchedule(weekly,['nightly','--day','monday'])).toThrow('--day');
+    expect(()=>changeSchedule(weekly,['weekly','--hour','24'])).toThrow('Invalid');
   });
   it('records an answer only to an unanswered offer',()=>{
     const offer=due('nightly'),events=[{offer_id:offer.offer_id,point:'nightly',decision:'offered'}];

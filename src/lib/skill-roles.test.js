@@ -105,7 +105,7 @@ describe('documented role decisions (not live model compliance)', () => {
     const curator = compact(skills['lane-curator']);
     const manager = compact(skills['lane-manager']);
     const contract = compact(fs.readFileSync(path.resolve('.agents/skills/lanes/references/curation.md'), 'utf8'));
-    expect(manager).toContain('offer curation at startup, acceptance, closure, idle and nightly');
+    expect(manager).toContain('offer curation at startup, acceptance, closure, idle and scheduled reviews');
     expect(curator).toContain('Make actual scoped file edits when evidence justifies them');
     expect(curator).toContain('Ask before changing user-authored intent, approval gates, permissions');
     expect(contract).toContain('lanes curator offer <point>');

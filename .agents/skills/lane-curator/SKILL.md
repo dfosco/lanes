@@ -140,7 +140,7 @@ Do not reset or discard unrelated work. See the shared curation contract.
 Follow the Manager offer procedure in the shared curation contract. A full pass
 covers architecture, knowledge (including GC) and instructions. Use separate
 checkpoints and mark only work actually completed. Use incremental analysis at
-delivery boundaries and a nightly consolidation window, or run explicitly on
+delivery boundaries and the configured nightly or weekly consolidation window, or run explicitly on
 demand. If invoked by an authorized host scheduler, respect its saved scope,
 capacity and time zone. No CLI command starts a model or installs a scheduler.
 State when any stream was deferred.

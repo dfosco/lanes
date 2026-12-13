@@ -62,6 +62,10 @@ describe('Curator offers and instruction receipts',()=>{
       fs.mkdirSync(path.join(cwd,'.lanes','db'),{recursive:true});
       fs.writeFileSync(path.join(cwd,'.lanes','lanes.config.json'),'{"collaboration":false}\n');
       run('goal','create','{"title":"Improve guidance"}');run('goal','status','g1','closed');
+      expect(run('curator','schedule','weekly','--day','friday','--hour','4','--time-zone','Europe/Amsterdam')).toMatchObject({frequency:'weekly',weekly_day:'friday',nightly_hour:4,time_zone:'Europe/Amsterdam'});
+      expect(run('curator','schedule')).toMatchObject({frequency:'weekly'});
+      expect(run('curator','due','scheduled').frequency).toBe('weekly');
+      expect(run('curator','schedule','nightly')).toMatchObject({frequency:'nightly',nightly_hour:4});
       const p=run('curator','plan');expect(p.instructions.paths).toEqual(['AGENTS.md']);
       expect(p.instructions.records).toEqual(p.knowledge);
       const preview=run('curator','due','lane-closed');expect(preview.offer).toBe(false);

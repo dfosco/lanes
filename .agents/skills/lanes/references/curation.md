@@ -115,16 +115,16 @@ Use the actual repository, not a global store:
 
 | Point | When to check |
 |---|---|
-| start | First start or resume: offer an initial baseline if incomplete. Check missed nightly review on resume if no initial offer is due. |
+| start | First start or resume: offer an initial baseline if incomplete. Check missed scheduled review on resume if no initial offer is due. |
 | goal-accepted | After each accepted Goal: offer when at least three completed Goal revisions await consolidation (configurable). |
 | lane-closed | After closing a Lane: offer when a completed Lane revision is pending. |
 | idle | Before planned long idle, handoff or session shutdown: offer if work remains. |
-| nightly | Once per local nightly window, even without new Goals, for GC and instruction audit. |
+| scheduled | Once per configured nightly or weekly window, even without new Goals, for GC and instruction audit. |
 
 Use `lanes curator due <point>` for a read-only check. At an actual user-facing
 offer, call `lanes curator offer <point>`; only present it when the result says
 offer:true. This records the offer atomically and avoids repeated prompts for the
-same backlog or nightly window. State why it is due, which three streams will be
+same backlog or scheduled window. State why it is due, which three streams will be
 reviewed, that project-local instructions may be rewritten, and the proposed
 commit/delivery scope. Offer run now, defer, or skip. Ask at a natural boundary,
 not between every Task. When a user has already authorized that exact curation,
@@ -136,32 +136,42 @@ do not ask again. Record actual acceptance, decline or deferral with
 ```
 
 A declined/deferred or unanswered offer is not authority. A previously offered
-backlog is not prompted again until the work changes or a new nightly window;
+backlog is not prompted again until the work changes or a new scheduled window;
 the user can explicitly invoke Curator at any time. A standalone worker can
 use these checks at its own acceptance/idle boundaries, but a delegated worker
 returns evidence to Manager. If no host delegation exists, the current agent
 may perform the authorized pass itself using Lane Curator. Respect current
 resource grants, quotas and user limits. Do not spawn a permanent idle agent.
 
-Nightly is the recommended regular consolidation cadence: default 02:00 in the
-project's configured IANA time zone (host local zone if unspecified). Offer a
-standing opt-in to a verified host-native nightly scheduler when the user has
+Nightly is the recommended default regular cadence. Weekly is available for
+lower-activity projects. Both default to 02:00 local; weekly defaults to Monday.
+Use the project setting, not a hard-coded nightly trigger. Offer a
+standing opt-in to a verified host-native scheduler matching the configured cadence when the user has
 not already chosen a schedule. Explain that it may consume model capacity,
 inspect local history, and rewrite scoped project instructions. Only configure
 a real supported scheduler after explicit consent; retain its actual ID, project,
 time zone, scope and commit authority. Do not use CI as a substitute for local
 history or send records to an external service. If no scheduler is available,
-say so and check the missed nightly window on the next active Manager session.
+say so and check the missed scheduled window on the next active Manager session.
 A time-window check never launches a model. Do not claim a schedule exists just
 because a cadence policy or offer is stored. Scheduled runs use the same
 worklist, capacity, scope and validation rules; skip a completed window, defer
 while the worktree is dirty, and record actual outcomes. The CLI provides offer
 state, not a distributed lease or scheduler.
 
+Change the project cadence with `lanes curator schedule nightly` or
+`lanes curator schedule weekly --day monday --hour 2 --time-zone Europe/Amsterdam`.
+Without arguments, schedule prints the effective settings. Unspecified options
+retain their values. Setting the cadence persists local policy, not approval to
+install or modify a host scheduler. If one already exists, reconcile it using
+its supported interface and explicit authorization. Event-driven offers remain
+active for either frequency. Use `lanes curator due scheduled`; legacy nightly
+and weekly point aliases also respect the configured frequency.
 Optional local `curator/policy.json` under the resolved Lanes store:
-`goal_batch` (default 3), `nightly_hour` (default 2, 0-23),
-`time_zone` (IANA zone, defaults to host local). Read with
-`lanes curator policy`; inspect decisions with `lanes curator offers`.
+`goal_batch` (default 3), `frequency` (nightly or weekly), `weekly_day`
+(default monday), `nightly_hour` (default 2, 0-23), `time_zone` (IANA zone,
+defaults to host local). Read with `lanes curator policy`; inspect decisions with
+`lanes curator offers`.
 
 ## Instruction maintenance
 
