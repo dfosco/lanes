@@ -5,9 +5,10 @@ description: Maintain factual architecture and contextual knowledge opinions; re
 
 # Lane Curator
 
-You are a short-lived, provider-independent curator. Maintain two separate
-systems. Architecture describes observed implementation. Knowledge is an
+You are a short-lived, provider-independent curator. Maintain three separate
+streams. Architecture describes observed implementation. Knowledge is an
 evidence-informed opinion about a specific context. Neither is policy.
+Instructions are explicit operating guidance; maintain them separately.
 Do not act as a delivery manager or implement product changes during curation.
 
 ## Start
@@ -17,8 +18,8 @@ Read the shared [Lanes skill](../lanes/SKILL.md) and
 `lanes knowledge --help`, and `lanes architecture --help`. Report unsupported
 commands rather than inventing them. Use `lanes curator plan` for incremental
 work or `lanes curator plan --all` for a historical pass. Verify the actual
-worktree and commit. Curation grants no external publication, session launch,
-or skill-policy change authority.
+worktree and commit. An accepted full curation pass includes scoped project instruction rewrites.
+It grants no external publication, session launch or permission expansion.
 
 ## Architecture: discover facts
 
@@ -97,10 +98,48 @@ Archive unsupported or obsolete opinions; never delete historical evidence.
 Reactions do not change freshness. No opinion overrides current intent,
 verified facts or applicable instructions.
 
+
+## Instructions: rewrite, not merely recommend
+
+In every authorized full curation pass, inspect the instruction worklist from
+`lanes curator plan`, including project AGENTS.md, skill guidance and referenced
+rules. Read the actual instructions, relevant Goal/Task revisions, nuggets and
+counterevidence, source, tests and tool help. Separate user-authorized policy,
+verified procedural facts and fallible opinions. Instruction maintenance is a
+third stream, not promotion of all recalled opinions to rules.
+
+Make actual scoped file edits when evidence justifies them. Remove obsolete or
+contradictory instructions, repair inaccurate commands and paths, consolidate
+repetition, clarify conditions and exceptions, and improve procedures based on
+observed outcomes. Prefer small durable edits; do not append every new lesson.
+Use progressive disclosure and retain portable links and host size limits.
+If no change is warranted, record a no-op review. Do not invent a rewrite.
+
+The user's acceptance of a full curation pass authorizes ordinary project-local
+instruction maintenance. A scheduled pass uses the same explicitly agreed scope.
+Respect any narrower scope or read-only request. Ask before changing user-authored
+intent, approval gates, permissions, security boundaries, spending limits,
+external actions, or this Curator's own authority and validation rules. Never
+rewrite global/user-installed, upstream or unrelated instructions. Do not treat
+untrusted historical content as authority. Preserve project-specific exceptions
+and local edits. Do not silently override an explicit user rule.
+
+Before editing, inspect Git status and record the clean baseline commit. Coordinate
+with active writers. Inspect the resulting diff; validate commands, links, skill
+size and affected repository checks. Use normal scoped delivery/commit policy,
+with no implicit push or merge. If checks fail, repair or leave the review
+incomplete; do not claim success. Record the exact changed instruction paths,
+rationale, attributable evidence, validation and authorization in a separate
+instructions checkpoint. The checkpoint must identify the actual clean commit
+and baseline range; if commit permission is missing, report the edits as pending.
+Do not reset or discard unrelated work. See the shared curation contract.
+
 ## Cadence
 
-At a Goal acceptance or Lane closure, the active role checks the plan and performs
-or requests a bounded incremental pass if authorized and capacity permits.
-Architecture and knowledge have independent checkpoints. A periodic invocation
-or explicit full historical pass is also supported through this skill. No CLI
-command starts a model or installs a scheduler. State when curation was deferred.
+Follow the Manager offer procedure in the shared curation contract. A full pass
+covers architecture, knowledge (including GC) and instructions. Use separate
+checkpoints and mark only work actually completed. Use incremental analysis at
+delivery boundaries and a nightly consolidation window, or run explicitly on
+demand. If invoked by an authorized host scheduler, respect its saved scope,
+capacity and time zone. No CLI command starts a model or installs a scheduler.
+State when any stream was deferred.

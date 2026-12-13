@@ -62,7 +62,7 @@ export function cadenceOffer({ point, plan, checkpoints = [], offers = [], polic
   return {point,offer_id,offer:reasons.length>0&&!previous&&!blocked,reasons,
     pending_goals:goals,pending_lanes:lanes,nightly_window:nightly,
     previous_decision:previous?.decision??null,blocked,policy:p,
-    streams:[...STREAMS],scheduler_installed:false};
+    streams:[...STREAMS],scheduler_managed_by_cli:false};
 }
 
 export function offerResponse(data, events) {

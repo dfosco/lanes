@@ -93,19 +93,126 @@ and a complete record as above with new evidence. It sets a new baseline only
 after substantive review. `archive <id>` accepts expected_revision, actor,
 and reason. Archive is non-destructive; use history/show to inspect it.
 Use `lanes curator plan [--all]` to find pending completed record revisions
-and architecture work. `checkpoint` takes stream (architecture or knowledge),
-current clean commit, summary, and records (array of ref/revision pairs for
-knowledge; empty for architecture). Checkpoint only completed analysis.
+and independent architecture/instruction worklists. `checkpoint` takes stream
+(architecture, knowledge or instructions), current clean commit, summary, and
+records (array of ref/revision pairs for knowledge/instructions; empty for
+architecture). Instructions also require the audit fields below. Checkpoint only completed analysis.
 Separate source facts and opinions even when discovered in one session.
 The CLI is not a scheduler; invoke the Curator skill for interpretation.
+
 
 ## Manager and worker cadence
 
 Before material planning, discover affected architecture and recall opinions using
 current intent and conditions. Use the existing Goal behavior field by default
-for observable changes. At Goal acceptance or Lane closure, perform or request
-bounded incremental curation through Lane Curator when authorized and capacity
-permits. Workers return failed approaches, counterevidence and observed results
-before folding. A standalone worker checks incremental curation on acceptance.
-Report deferred work instead of claiming automatic reflection. Protect the user's
-attention and maintenance budget; never silently narrow the agreed outcome.
+for observable changes. Workers return failed approaches, counterevidence and
+observed results before folding. Never delay a required fold or delivery gate
+to wait for curation. Protect attention and maintenance budget; never silently
+narrow the agreed outcome.
+
+Lane Manager proactively checks and offers curation at the following set points.
+Use the actual repository, not a global store:
+
+| Point | When to check |
+|---|---|
+| start | First start or resume: offer an initial baseline if incomplete. Also check missed nightly review on resume. |
+| goal-accepted | After each accepted Goal: offer when at least three completed Goal revisions await consolidation (configurable). |
+| lane-closed | After closing a Lane: offer when a completed Lane revision is pending. |
+| idle | Before planned long idle, handoff or session shutdown: offer if work remains. |
+| nightly | Once per local nightly window, even without new Goals, for GC and instruction audit. |
+
+Use `lanes curator due <point>` for a read-only check. At an actual user-facing
+offer, call `lanes curator offer <point>`; only present it when the result says
+offer:true. This records the offer atomically and avoids repeated prompts for the
+same backlog or nightly window. State why it is due, which three streams will be
+reviewed, that project-local instructions may be rewritten, and the proposed
+commit/delivery scope. Offer run now, defer, or skip. Ask at a natural boundary,
+not between every Task. When a user has already authorized that exact curation,
+do not ask again. Record actual acceptance, decline or deferral with
+`lanes curator respond --file response.json`:
+
+```json
+{"offer_id":"<returned offer ID>","decision":"accepted","actor":"<actual decision maker>","reason":"<observed consent and scope>"}
+```
+
+A declined/deferred or unanswered offer is not authority. A previously offered
+backlog is not prompted again until the work changes or a new nightly window;
+the user can explicitly invoke Curator at any time. A standalone worker can
+use these checks at its own acceptance/idle boundaries, but a delegated worker
+returns evidence to Manager. If no host delegation exists, the current agent
+may perform the authorized pass itself using Lane Curator. Respect current
+resource grants, quotas and user limits. Do not spawn a permanent idle agent.
+
+Nightly is the recommended regular consolidation cadence: default 02:00 in the
+project's configured IANA time zone (host local zone if unspecified). Offer a
+standing opt-in to a verified host-native nightly scheduler when the user has
+not already chosen a schedule. Explain that it may consume model capacity,
+inspect local history, and rewrite scoped project instructions. Only configure
+a real supported scheduler after explicit consent; retain its actual ID, project,
+time zone, scope and commit authority. Do not use CI as a substitute for local
+history or send records to an external service. If no scheduler is available,
+say so and check the missed nightly window on the next active Manager session.
+A time-window check never launches a model. Do not claim a schedule exists just
+because a cadence policy or offer is stored. Scheduled runs use the same
+worklist, capacity, scope and validation rules; skip a completed window, defer
+while the worktree is dirty, and record actual outcomes. The CLI provides offer
+state, not a distributed lease or scheduler.
+
+Optional local `curator/policy.json` under the resolved Lanes store:
+`goal_batch` (default 3), `nightly_hour` (default 2, 0-23),
+`time_zone` (IANA zone, defaults to host local). Read with
+`lanes curator policy`; inspect decisions with `lanes curator offers`.
+
+## Instruction maintenance
+
+The third curation stream is project instructions. Architecture remains facts;
+knowledge remains fallible opinions; instructions are intentional operating
+guidance. Full curation includes actual authorized rewrites, not merely a
+proposal queue. Keep separate worklists/checkpoints; a knowledge checkpoint does
+not consume an instruction review.
+
+Read current project instruction files and the relevant historical evidence.
+Update obsolete commands and references, consolidate repeated guidance, resolve
+contradictions, clarify scope, and encode robust procedures. Remove guidance
+that no longer applies. Do not convert an opinion into a mandatory policy just
+because it is fresh, frequently retrieved, or supported by one experience.
+Retain uncertainty and exceptions in knowledge. An explicit user instruction
+or independently verified procedure may justify an instruction change.
+Preserve existing authority, security, approval and permission boundaries;
+require explicit approval for changes to them or to user-authored intent.
+Never modify global/user-installed or unrelated skills as part of a project
+pass. Keep the primary skill short; move detail into references.
+
+Record the clean base commit before edits. Inspect the diff, coordinate writers,
+validate current CLI commands, references, host size limits and affected checks.
+Do not silently rewrite active work contracts. Commit only with the ordinary
+project delivery authority; no automatic push or merge. The instruction receipt
+requires the actual resulting clean commit, the base commit, summary,
+records reviewed, authorization, and every changed instruction path in that
+range with rationale, evidence and validation. Paths cover project AGENTS.md,
+CLAUDE.md, GEMINI.md, recognized repository skill/instruction Markdown, Copilot
+instructions and Cursor rules. For a no-change pass use base=current, changes=[].
+The CLI checks path and Git-range coverage and metadata shape, not whether the
+evidence is true or the actor has actual authorization.
+
+```json
+{
+  "stream": "instructions",
+  "commit": "<verified resulting commit>",
+  "base_commit": "<clean commit before edits>",
+  "summary": "Corrected project test invocation",
+  "records": [{"ref":"#g001","revision":4}],
+  "authorization": "<actual approved curation and commit scope>",
+  "changes": [{
+    "path":"AGENTS.md",
+    "rationale":"Replace a command removed by the current runtime",
+    "evidence":["#g001#r4","<source commit/path>"],
+    "validation":["<actual check and result>"]
+  }]
+}
+```
+
+Use `lanes curator checkpoint --file receipt.json` after verification.
+If an instruction rewrite changes HEAD, take the architecture checkpoint against
+the final verified commit. Keep Git history and the local receipt for rollback
+and provenance. Report deferred/failed work, not a successful checkpoint.

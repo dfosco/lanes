@@ -10,7 +10,7 @@ describe('Curator offers',()=>{
     expect(due('goal-accepted',[record('#g001')]).offer).toBe(false);
     const records=[record('#g001'),record('#g002'),record('#ana#g003')];
     const goal=due('goal-accepted',records);
-    expect(goal).toMatchObject({offer:true,pending_goals:3,scheduler_installed:false});
+    expect(goal).toMatchObject({offer:true,pending_goals:3,scheduler_managed_by_cli:false});
     expect(due('idle',records,{offers:[{offer_id:goal.offer_id,decision:'declined'}]})).toMatchObject({offer:false,previous_decision:'declined'});
     expect(due('idle',[...records,record('#g004')],{offers:[{offer_id:goal.offer_id,decision:'declined'}]}).offer).toBe(true);
     expect(due('lane-closed',[record('#l001')]).offer).toBe(true);

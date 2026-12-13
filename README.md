@@ -358,3 +358,5 @@ rename the remote repository or publish the new package.
 ### Learn from previous work
 
 Ask Lane Curator to review completed work or discuss a lesson directly. It maintains architecture separately from contextual opinions and asks for context, evidence, applicability and counterexamples before recording a nugget. Run `lanes curator plan`, `lanes architecture discover`, `lanes knowledge recall "problem and intent"`, or `lanes knowledge gc`. These commands provide local data and checkpoints; the skill performs interpretation. Knowledge is never policy. See [the curation contract](.agents/skills/lanes/references/curation.md).
+
+Lane Manager offers curation on startup, after a batch of completed Goals, at Lane closure, before idle, and on a nightly cadence. An authorized full pass also rewrites project-local instructions when evidence warrants it, with a separate audited instruction checkpoint. Nightly scheduling requires explicit opt-in and a supported host scheduler; the CLI itself only tracks cadence and offers.
