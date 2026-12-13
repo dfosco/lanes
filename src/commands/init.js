@@ -143,7 +143,7 @@ export async function chooseSkillScope(args, { input = process.stdin, output = p
 
 async function installSkills(cwd, scope) {
   const library = await loadSkillLibrary(CLIPS_LIBRARY_ROOT, { cwd });
-  const canonical = ['skill:lanes', 'skill:lane-manager', 'skill:lane-worker', 'skill:lane-radar', 'skill:lane-plugin'];
+  const canonical = ['skill:lanes', 'skill:lane-manager', 'skill:lane-worker', 'skill:lane-radar', 'skill:lane-plugin', 'skill:lane-curator'];
   const specifiers = [...new Set([...canonical.filter(name => library.skills[name]), ...Object.keys(library.skills).filter(name => name.startsWith('skill:'))])];
   const agentDir = scope === 'project' ? resolveAgentDir(cwd) : null;
   const results = [];

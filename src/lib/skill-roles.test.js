@@ -11,7 +11,7 @@ const cliReference = fs.readFileSync(path.resolve('docs/cli-reference.md'), 'utf
 const readme = fs.readFileSync(path.resolve('README.md'), 'utf8');
 const agentGuidance = fs.readFileSync(path.resolve('AGENTS.md'), 'utf8');
 const workContracts = fs.readFileSync(path.resolve('docs/work-contracts.md'), 'utf8');
-const names = ['lanes', 'lane-manager', 'lane-worker', 'lane-radar', 'lane-plugin'];
+const names = ['lanes', 'lane-manager', 'lane-worker', 'lane-radar', 'lane-plugin', 'lane-curator'];
 const skills = Object.fromEntries(names.map((name) => [
   name, fs.readFileSync(path.resolve('.agents/skills', name, 'SKILL.md'), 'utf8'),
 ]));
@@ -429,9 +429,10 @@ describe('documented role decisions (not live model compliance)', () => {
   it('routes host integration requests from the canonical Lanes skill', () => {
     const routing = compact(section(skills['lanes'], 'Choose the role and delivery mode'));
     expect(routing).toContain('[Lane Plugin](../lane-plugin/SKILL.md)');
+    expect(routing).toContain('[Lane Curator](../lane-curator/SKILL.md)');
     expect(routing).toContain('Paseo or Copilot installation, updates and verification');
     expect(routing).toContain('does not itself authorize or perform a live install');
-    expect(routing).toContain('`lanes`, `lane-manager`, `lane-worker`, `lane-radar` and `lane-plugin`');
+    expect(routing).toContain('`lanes`, `lane-manager`, `lane-worker`, `lane-radar`, `lane-curator` and `lane-plugin`');
     expect(fs.existsSync(path.resolve('.agents/skills/lanes/../lane-plugin/SKILL.md'))).toBe(true);
   });
 

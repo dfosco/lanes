@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 // These live skills are maintained by their checkout, never by a refresh.
-export const LIVE_SKILL_NAMES = ['lanes', 'lane-manager', 'lane-worker', 'lane-radar', 'lane-plugin'];
+export const LIVE_SKILL_NAMES = ['lanes', 'lane-manager', 'lane-worker', 'lane-radar', 'lane-plugin', 'lane-curator'];
 const PROTECTED_SKILL_NAMES = [...LIVE_SKILL_NAMES, 'clips', 'clips-dev', 'lane-dev'];
 
 export function isLiveSkill(target) {

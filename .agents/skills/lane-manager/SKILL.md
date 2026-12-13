@@ -1045,3 +1045,7 @@ A review request is not acceptance and does not change a Goal lifecycle status.
 Use a `ready-to-review` label only when the human CR request is complete and the
 local capability supports it. It is optional metadata, not acceptance, a generic
 blocked status, or a default endpoint for agent validation.
+
+## Historical learning and intent
+
+Follow the [curation contract](../lanes/references/curation.md) before material planning. Discover affected architecture and recall context-matched opinions; challenge even fresh knowledge. Use the existing Goal behavior field by default for observable changes, and preserve original intent, failed approaches and evidence. At Goal acceptance or Lane closure, perform or request bounded incremental curation using the Lane Curator skill when authorized and capacity permits. Report deferred work rather than claiming automatic reflection.

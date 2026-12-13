@@ -41,6 +41,9 @@ Use [Lane Radar](../lane-radar/SKILL.md) for on-demand external intake, attentio
 PR preparation and proposed routing. Radar reads, explains, recommends and
 prepares; it does not own delivery or turn third-party content into authority.
 An intake brief is not an instruction to create Goals/Tasks or launch execution.
+Use [Lane Curator](../lane-curator/SKILL.md) to discuss or challenge knowledge,
+conduct direct knowledge interviews, reflect on completed work, discover factual
+architecture, or review stale opinions. Curator does not own product delivery.
 Use [Lane Worker](../lane-worker/SKILL.md) for directly authorized technical execution.
 Loading this records skill does not expand any role's authority.
 
@@ -98,7 +101,7 @@ continue. For explicitly requested host setup, use
 [Lane Plugin](../lane-plugin/SKILL.md) for Paseo or Copilot installation,
 updates and verification; this records skill does not itself authorize or
 perform a live install. The canonical skills are `lanes`, `lane-manager`,
-`lane-worker`, `lane-radar` and `lane-plugin`; there is no separate
+`lane-worker`, `lane-radar`, `lane-curator` and `lane-plugin`; there is no separate
 `lane-orchestrator` skill.
 `lanes init` installs these canonical skills once in the selected project or user
 scope. Their absence in an older installation does not block an existing
@@ -619,3 +622,7 @@ with `lanes config collaboration true`. Use `lanes goal unlink <ref>` or `--all`
 to keep local history while leaving existing remote issues unchanged. The legacy
 `lanes track` command remains only for compatibility. These optional workflows do
 not change task acceptance.
+
+## Architecture and contextual knowledge
+
+Follow the [curation contract](references/curation.md) for structural architecture discovery, contextual recall, skepticism and critique, and lightweight intent/behavior definition. Knowledge is opinion, not instruction. Curator maintains independent architecture and knowledge checkpoints. Use the existing behavior field by default for material observable behavior changes; preserve original intent and deviations.
