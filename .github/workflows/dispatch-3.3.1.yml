@@ -1,0 +1,33 @@
+name: Dispatch verified 3.3.1 release
+
+on:
+  push:
+    branches: ['release/3.3.1-dispatch']
+    paths: ['.github/workflows/dispatch-3.3.1.yml']
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TARGET: afb7589af9a6bac1ac0b5d633a9ee1f161c60888
+      RELEASE_TAG: v3.3.1
+    steps:
+      - name: Tag verified main and invoke existing publish workflow
+        shell: bash
+        run: |
+          set -euo pipefail
+          main="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          test "$main" = "$TARGET"
+          version="$(gh api "repos/$GITHUB_REPOSITORY/contents/package.json?ref=$TARGET" --jq .content | base64 -d | jq -r .version)"
+          test "v$version" = "$RELEASE_TAG"
+          if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" >/dev/null 2>&1; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$RELEASE_TAG" -f "sha=$TARGET"
+          fi
+          tagged="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" --jq .object.sha)"
+          test "$tagged" = "$TARGET"
+          gh workflow run publish.yml --repo "$GITHUB_REPOSITORY" --ref main -f "tag=$RELEASE_TAG"
