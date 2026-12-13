@@ -27,6 +27,14 @@ function source(){
   const cwd=worktree(),git=args=>execFileSync('git',args,{cwd,encoding:'utf8',maxBuffer:64*1024*1024});
   return {commit:git(['rev-parse','HEAD']).trim(),tracked_paths:git(['ls-files','-z']).split('\0').filter(Boolean),dirty:!!git(['status','--porcelain','--untracked-files=no']).trim()};
 }
+function architectureChanges(previous,current){
+  if(!previous)return null;
+  try {
+    const cwd=worktree();
+    execFileSync('git',['merge-base','--is-ancestor',previous,current],{cwd,stdio:'ignore'});
+    return execFileSync('git',['diff','--name-only','-z',previous,current,'--'],{cwd,encoding:'utf8',maxBuffer:64*1024*1024}).split('\0').filter(Boolean);
+  } catch { return null; }
+}
 export function runArchitectureCommand(args){
   if(!args.length||args[0]==='--help'){console.log('Usage: lanes architecture discover [component or path]');return;}
   if(args[0]!=='discover')throw new Error('Unknown architecture command');
@@ -39,7 +47,7 @@ export function runCuratorCommand(args){
   if(args[0]==='history'&&args.length===1)return print(events);
   if(args[0]==='plan'&&(args.length===1||args.length===2&&args[1]==='--all')){
     const prior=new Set(events.filter(e=>e.stream==='knowledge').flatMap(e=>e.records.map(r=>r.ref+'#r'+r.revision))),s=source(),last=events.filter(e=>e.stream==='architecture').at(-1);
-    return print({knowledge:snapshot().filter(r=>args.includes('--all')||!prior.has(r.ref+'#r'+r.revision)),architecture:{commit:s.commit,dirty:s.dirty,last_verified_commit:last?.commit??null,refresh_needed:args.includes('--all')||s.dirty||s.commit!==last?.commit}});
+    return print({knowledge:snapshot().filter(r=>args.includes('--all')||!prior.has(r.ref+'#r'+r.revision)),architecture:{commit:s.commit,dirty:s.dirty,last_verified_commit:last?.commit??null,changed_paths:architectureChanges(last?.commit,s.commit),refresh_needed:args.includes('--all')||s.dirty||s.commit!==last?.commit}});
   }
   if(args[0]==='checkpoint'){
     const d=readJsonInput(args.slice(1)),s=source();

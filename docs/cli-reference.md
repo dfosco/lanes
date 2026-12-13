@@ -551,6 +551,7 @@ dependencies, resolve or materialize them with:
 skillshop resolve @dfosco/lanes skill:lanes
 skillshop import @dfosco/lanes skill:lane-manager --to .agents/skills/lane-manager
 skillshop import @dfosco/lanes skill:lane-worker --to .agents/skills/lane-worker
+skillshop import @dfosco/lanes skill:lane-curator --to .agents/skills/lane-curator
 skillshop import @dfosco/lanes skill:lane-radar --to .agents/skills/lane-radar
 skillshop import @dfosco/lanes skill:lane-plugin --to .agents/skills/lane-plugin
 ```

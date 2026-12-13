@@ -33,7 +33,10 @@ accepted contracts or ADRs. Propose contract changes to the responsible owner.
 Maintain a navigable `.agents/architecture/architecture.index.md` and concise
 component Markdown pages if authorized. Link actual source paths, component refs,
 and verified commit. Update only affected sections. Preserve authored material.
-Use topology discovery and incremental Git changes, not mandatory per-file
+Use the architecture worklist's changed_paths to focus incremental updates.
+If changed_paths is null, establish a fresh topology baseline. Dirty source
+requires reconciliation before checkpointing. Use topology discovery and
+incremental Git changes, not mandatory per-file
 documentation or a new file inventory. Keep knowledge opinions out of these docs.
 Use `lanes curator checkpoint` with stream architecture only after verifying
 actual source and outputs at the recorded commit. Do not claim runtime behavior
