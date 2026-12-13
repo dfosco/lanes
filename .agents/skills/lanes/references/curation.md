@@ -115,7 +115,7 @@ Use the actual repository, not a global store:
 
 | Point | When to check |
 |---|---|
-| start | First start or resume: offer an initial baseline if incomplete. Also check missed nightly review on resume. |
+| start | First start or resume: offer an initial baseline if incomplete. Check missed nightly review on resume if no initial offer is due. |
 | goal-accepted | After each accepted Goal: offer when at least three completed Goal revisions await consolidation (configurable). |
 | lane-closed | After closing a Lane: offer when a completed Lane revision is pending. |
 | idle | Before planned long idle, handoff or session shutdown: offer if work remains. |
@@ -181,7 +181,8 @@ or independently verified procedure may justify an instruction change.
 Preserve existing authority, security, approval and permission boundaries;
 require explicit approval for changes to them or to user-authored intent.
 Never modify global/user-installed or unrelated skills as part of a project
-pass. Keep the primary skill short; move detail into references.
+pass. Resolve the real location of each file; do not edit through links to
+other repositories or installed skill libraries. Keep the primary skill short; move detail into references.
 
 Record the clean base commit before edits. Inspect the diff, coordinate writers,
 validate current CLI commands, references, host size limits and affected checks.
