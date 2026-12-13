@@ -1,5 +1,12 @@
 # Lanes
 
+## 3.4.0
+
+- Lane Manager proactively offers curation at startup, completed-Goal batches, Lane closure, idle and nightly boundaries, with persistent offer decisions and duplicate suppression.
+- Configure nightly or weekly review with `lanes curator schedule`, including local day/hour/time zone; support missed-window checks without claiming an autonomous scheduler exists.
+- Curator rewrites scoped project instructions in authorized full passes; maintain a separate instruction worklist and audit receipts tied to actual Git changes, evidence and validation.
+- Preserve user authority, distinguish opinions from policy, and keep portable skills within host size limits.
+
 ## 3.3.1
 
 - First published Curator release: context-first knowledge, separate architecture discovery, user interviews, critique, weighted churn freshness and incremental GC.

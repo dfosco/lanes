@@ -101,6 +101,17 @@ afterEach(() => {
 });
 
 describe('documented role decisions (not live model compliance)', () => {
+  it('requires Manager cadence offers and evidence-backed instruction rewrites', () => {
+    const curator = compact(skills['lane-curator']);
+    const manager = compact(skills['lane-manager']);
+    const contract = compact(fs.readFileSync(path.resolve('.agents/skills/lanes/references/curation.md'), 'utf8'));
+    expect(manager).toContain('offer curation at startup, acceptance, closure, idle and scheduled reviews');
+    expect(curator).toContain('Make actual scoped file edits when evidence justifies them');
+    expect(curator).toContain('Ask before changing user-authored intent, approval gates, permissions');
+    expect(contract).toContain('lanes curator offer <point>');
+    expect(contract).toContain('Only configure a real supported scheduler after explicit consent');
+  });
+
   it('keeps canonical launch skills within the host 64 KiB limit', () => {
     for (const name of names) expect(Buffer.byteLength(skills[name], 'utf8'), name).toBeLessThanOrEqual(65536);
   });
