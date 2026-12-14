@@ -8,6 +8,11 @@ does not need to become Lane Manager, spawn a replacement, or claim a Lane.
 Lane Manager separately retains its coordination-only, top-level delegation,
 task-coverage, authorization, and management-claim policies.
 
+**Delegated Lane workers in Paseo must be visible, top-level Paseo agent tabs.**
+This is a host rule, not a provider rule. A Copilot-backed Paseo agent follows
+the Paseo rule, not GitHub Copilot App's session hierarchy. Never substitute
+provider sub-agents, Paseo children, hidden sessions, or one-shot helpers.
+
 ## Distinguish the sources
 
 - **Planning:** the plugin reads `lanes board --json` from the selected Git
@@ -231,8 +236,12 @@ The CLI and plugin start workers as normal workspace agents without a parent,
 then verify the returned session and workspace before sending the kickoff.
 Generic provider sub-agents are not Paseo tabs, even when their parent is.
 Use native `paseo inspect <agent-id> --json` to confirm `ParentAgentId: null`
-and open that agent in Paseo for direct user steering. Do not substitute a
-child session when the workspace launch fails.
+and non-archived state. Check the visible workspace inventory for the same
+agent ID, workspace, and exact work binding before reporting a launch. A
+creation receipt alone does not establish that the worker is running or
+user-steerable. If native launch or readback fails, reconcile the observed
+state and report the blocker. Never substitute a child or retry an ambiguous
+launch blindly.
 
 Examples of provider/model/settings are illustrative: use values returned by
 live discovery. The provider-only query lists ready models and permission modes;

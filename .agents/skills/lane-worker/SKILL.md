@@ -257,6 +257,12 @@ Technical coordination does not make this session a Lane Manager or authorize
 creating a team. Agent hierarchy and Lanes goal/task hierarchy serve different
 purposes; a standalone Lane Worker session does not need a manager or new parent.
 
+When running in Paseo, a delegated Lane Worker must be a separate, visible,
+top-level Paseo agent tab with no native parent, even when its provider is
+Copilot. Do not take a Lane worker assignment as an in-process sub-agent,
+Paseo child, hidden session, or one-shot helper. Report the mismatch to the
+manager and preserve existing artifacts; do not detach or spawn a replacement.
+
 When a Lane Manager assigns work in GitHub Copilot App, its dev execution session
 must be a **direct child of the Lane Manager session**. No intermediary
 coordinator, Squad Leader or dev-lead App session may sit between them.

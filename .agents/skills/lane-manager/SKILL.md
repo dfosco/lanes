@@ -24,6 +24,11 @@ work with evidence, but do not silently shrink the agreed outcome.
 
 ## Paseo entry points
 
+**If this conversation is running in Paseo, every delegated Lane worker must
+be a separate, visible, top-level Paseo agent tab.** The model provider does
+not change the host: Copilot inside Paseo is not GitHub Copilot App. Follow the
+[Paseo dispatch rules](#paseo) before selecting any worker tool.
+
 Paseo may start or promote a Lane Manager through automatic first-agent election, an explicit Lane work kickoff, manual assignment to an already-running session, or continuation in a new session from a checkpoint. Treat each as the same role: reconcile the current Lane, Goal and Task records with the caller's requested scope before taking action. For continuation, verify checkpoint references and preserve its decisions and open work; the prior transcript is not loaded. The entry message supplies the particular work or checkpoint, while this skill supplies the manager's operating guidance. Do not expect a slash command to load the skill. For an existing session, read the delivered skill guidance together with the caller's assignment before acting.
 
 ## Provider usage and failover
@@ -821,12 +826,18 @@ previous binding as permission to change the hierarchy.
 
 ### Paseo
 
-Paseo Lane workers must be **top-level workspace tabs the user can open and
-steer**. Inside Paseo, never dispatch them with generic `Sub-agent` or `task`
-tools, `collaboration.spawn_agent`, scoped `create_agent`, or `paseo run`.
-Child, one-shot, and hidden sessions do not count. If the tab path fails, keep
-the Task pending. Do not detach a child as a workaround. Dev helpers are not
-Lane workers.
+**Hard requirement: launch only separate, visible, top-level Paseo agent tabs
+the user can open and steer.** Never assign Lane work to an in-process
+sub-agent (`Sub-agent`, `task`, `collaboration.spawn_agent`), scoped
+`create_agent`, or `paseo run`. A child, hidden session, one-shot run, or helper
+agent is not a worker, regardless of provider. Do not detach or relabel one
+to make it count.
+
+Use the Lanes Paseo launcher when installed. Read back the native agent ID,
+null parent, workspace, work binding, and visible/non-archived state before
+reporting the worker as launched; verify native runtime status before reporting
+it as running. If the supported tab launch is blocked, report the blocker and
+leave the assignment undispatched. Never fall back to a sub-agent.
 
 At a Task start, handoff, or reassignment, keep the Paseo titles for the current
 work: update the Lane Manager's own title while preserving its existing emoji,
