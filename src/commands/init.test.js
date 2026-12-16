@@ -10,7 +10,7 @@ import { chooseSkillScope, setupGitExclude } from './init.js';
 
 const tempDirs = [];
 const cliPath = path.resolve(process.cwd(), 'src', 'cli.js');
-const bundledSkills = ['lane-manager', 'lane-plugin', 'lane-radar', 'lane-worker', 'lanes'];
+const bundledSkills = ['lane-curator', 'lane-manager', 'lane-plugin', 'lane-radar', 'lane-worker', 'lanes'];
 
 function createGitRepo() {
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'clips-init-'));

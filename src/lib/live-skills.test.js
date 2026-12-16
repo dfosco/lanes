@@ -9,7 +9,7 @@ import { isLiveSkill } from './lane-manager-install.js';
 import { reconcileSkills } from './installation.js';
 
 const cli = path.resolve('src/cli.js');
-const names = ['lanes', 'lane-manager', 'lane-worker', 'lane-radar', 'lane-plugin'];
+const names = ['lanes', 'lane-manager', 'lane-worker', 'lane-radar', 'lane-plugin', 'lane-curator'];
 const roots = [];
 function fixture() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'clips-live-skills-'));

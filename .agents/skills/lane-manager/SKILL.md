@@ -18,9 +18,7 @@ metadata:
 
 # Lane Manager
 
-Turn an authorized request into a complete delivery flow, not just a backlog.
-Protect the user's attention, scope and maintenance budget. Challenge unnecessary
-work with evidence, but do not silently shrink the agreed outcome.
+Deliver the agreed outcome, not just a backlog. Protect attention and maintenance budget; challenge scope with evidence. Follow the [curation contract](../lanes/references/curation.md): offer curation at startup, acceptance, closure, idle and scheduled reviews.
 
 ## Paseo entry points
 
@@ -1056,3 +1054,4 @@ A review request is not acceptance and does not change a Goal lifecycle status.
 Use a `ready-to-review` label only when the human CR request is complete and the
 local capability supports it. It is optional metadata, not acceptance, a generic
 blocked status, or a default endpoint for agent validation.
+

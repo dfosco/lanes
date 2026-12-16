@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tempRoot = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'lanes-package-')));
-const canonicalSkills = ['lane-manager', 'lane-plugin', 'lane-radar', 'lane-worker', 'lanes'];
+const canonicalSkills = ['lane-curator', 'lane-manager', 'lane-plugin', 'lane-radar', 'lane-worker', 'lanes'];
 const skillsOnly = process.argv.includes('--skills-only');
 const isolatedEnv = {
   ...process.env, HOME: path.join(tempRoot, 'user'),
@@ -37,6 +37,7 @@ async function verifyPackage() {
   assert(paths.includes('.agents/skills/lane-manager/SKILL.md'), 'tarball is missing the Lane Manager skill');
   assert(paths.includes('.agents/skills/lane-worker/SKILL.md'), 'tarball is missing the Lane Worker skill');
   assert(paths.includes('.agents/skills/lane-worker/agents/openai.yaml'), 'tarball is missing Lane Worker agent metadata');
+  assert(paths.includes('.agents/skills/lane-curator/SKILL.md'), 'tarball is missing Lane Curator');
   assert(paths.includes('.agents/skills/lane-radar/SKILL.md'), 'tarball is missing the Lane Radar skill');
   assert(paths.includes('.agents/skills/lane-plugin/SKILL.md'), 'tarball is missing the Lane Plugin skill');
   assert(paths.includes('plugins/copilot/skills/lanes-copilot/SKILL.md'), 'tarball is missing canonical Copilot guidance');
@@ -108,7 +109,7 @@ async function verifyPackage() {
   assert.equal(packedPackage.exports['./skills'], undefined);
   const skillLibrary = (await import(pathToFileURL(path.join(extractedRoot, 'skillshop.manifest.mjs')).href)).default;
   assert.equal(skillLibrary.packageName, '@dfosco/lanes');
-  assert.deepEqual(Object.keys(skillLibrary.skills).sort(), ['skill:clips', 'skill:clips-dev', 'skill:lane-manager', 'skill:lane-plugin', 'skill:lane-radar', 'skill:lane-worker', 'skill:lanes', 'skill:loopz']);
+  assert.deepEqual(Object.keys(skillLibrary.skills).sort(), ['skill:clips', 'skill:clips-dev', 'skill:lane-curator', 'skill:lane-manager', 'skill:lane-plugin', 'skill:lane-radar', 'skill:lane-worker', 'skill:lanes', 'skill:loopz']);
   assert.equal(skillLibrary.skills['skill:clips'], skillLibrary.skills['skill:lanes']);
   assert.equal(skillLibrary.skills['skill:clips-dev'], skillLibrary.skills['skill:lane-worker']);
   assert.equal(skillLibrary.skills['skill:loopz'], skillLibrary.skills['skill:lane-worker'], 'legacy import must resolve to the canonical skill');

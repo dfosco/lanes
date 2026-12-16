@@ -43,7 +43,7 @@ lanes init
 
 Setup creates a local place to keep your plans and progress, then asks whether
 to install the skills for this project or your user account. It installs
-**Lanes**, **Lane Manager**, **Lane Worker**, **Lane Radar**, and **Lane Plugin**,
+**Lanes**, **Lane Manager**, **Lane Worker**, **Lane Radar**, **Lane Curator**, and **Lane Plugin**,
 and keeps work records out of Git commits. You do not need a GitHub account for
 local use. For noninteractive setup, use `lanes init --skills-scope project` or
 `lanes init --global`.
@@ -240,6 +240,7 @@ permission, unavailable project files, or your resource limits.
 | **`lane-worker`** | You want one developer to own a change from idea to working result. | Works like an autonomous staff developer: plans, builds, and checks the requested outcome in its own session. It is not the Lane Manager. |
 | **`lanes`** | You need the shared work records behind either workflow. | Keeps goals, task requests, dependencies, completion criteria, results, and acceptance evidence together. |
 | **`lane-radar`** | You want external intake, PR preparation, or a routing recommendation. | Reads and explains scoped requests, prepares proposals, and identifies the right project or manager. It does not delegate or continue delivery. |
+| **`lane-curator`** | You want to learn from completed work, maintain architecture, or discuss and record a contextual opinion. | Separates source-grounded architecture from challengeable knowledge; reviews stale or disputed nuggets. |
 | **`lane-plugin`** | You explicitly want to install, update, or troubleshoot a Lanes host integration. | Guides Paseo plugin commands and local Copilot App canvas installation without assuming a repository URL or changing a running session. |
 
 Setup installs these canonical skills. Individual imports are available in
@@ -353,3 +354,9 @@ rename the remote repository or publish the new package.
 ## License
 
 [MIT](LICENSE)
+
+### Learn from previous work
+
+Ask Lane Curator to review completed work or discuss a lesson directly. It maintains architecture separately from contextual opinions and asks for context, evidence, applicability and counterexamples before recording a nugget. Run `lanes curator plan`, `lanes architecture discover`, `lanes knowledge recall "problem and intent"`, or `lanes knowledge gc`. These commands provide local data and checkpoints; the skill performs interpretation. Knowledge is never policy. See [the curation contract](.agents/skills/lanes/references/curation.md).
+
+Lane Manager offers curation on startup, after a batch of completed Goals, at Lane closure, before idle, and on a configurable nightly or weekly cadence (`lanes curator schedule nightly` or `lanes curator schedule weekly`). An authorized full pass also rewrites project-local instructions when evidence warrants it, with a separate audited instruction checkpoint. Nightly scheduling requires explicit opt-in and a supported host scheduler; the CLI itself only tracks cadence and offers.

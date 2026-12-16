@@ -218,3 +218,7 @@ network, locked dependencies, or destination is unavailable, report the
 specific blocker rather than inventing a command or claiming partial success.
 Do not request or print credentials. Do not publish, migrate, remove, or change
 unrelated user configuration as part of plugin setup.
+
+## Contextual knowledge
+
+For material plugin work, when the Lanes skill and project store are available, follow its curation contract. Treat historical opinions as fallible and context-specific. Record material counterevidence without altering instructions or claiming unverified host capabilities. This installation skill remains standalone; do not require another skill to install the integration.
