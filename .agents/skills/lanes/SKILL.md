@@ -67,7 +67,8 @@ at a plan, created records or launch preview when implementation is authorized.
 Honor the manager's initial mode choice; after authorization, ask only for
 material missing product authority, not routine continuation permission.
 
-Before delegation and at planning boundaries, Lane Manager reads fresh
+When resource management is disabled on the host, ignore its instructions and notices.
+While enabled, before delegation and at planning boundaries, Lane Manager reads fresh
 resource-manager capacity and keeps two-way contact for grants, launches,
 handoffs, folds and failures. Fresh enabled live capacity supersedes the stored
 `lane_max_active_agents` value; its default of 5 workers per Lane, excluding the

@@ -103,6 +103,8 @@ manager implements and
 verifies authorized Tasks linearly in dependency/dispatch order. This fallback
 does not bypass denied authorization or missing tool/file access.
 
+Check whether resource management is enabled before following any resource-manager instructions. In Paseo, run `node plugins/paseo/cli.js resource-status` from the installed plugin checkout on the target host. If disabled, ignore resource-manager notices and instructions, skip live reservations and reporting, and use the configured worker limit with explicit user ceilings and native quotas. Normal worker handoff and folding still apply.
+
 Lane Manager keeps two-way contact with the resource manager: read fresh capacity
 at planning boundaries and before dispatch, reserve launches, and report observed
 launches, handoffs, closures and failures. Fresh enabled resource-manager capacity

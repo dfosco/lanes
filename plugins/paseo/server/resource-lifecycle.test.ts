@@ -5,11 +5,11 @@ import contribute from "../index.server";
 
 const mocked = vi.hoisted(() => ({
   bind: vi.fn(), dispose: vi.fn(), settingsChanged: vi.fn(), status: vi.fn(() => ({ state: "monitoring" })),
-  create: vi.fn(),
+  create: vi.fn(), check: vi.fn(),
 }));
 vi.mock("./resource-manager", () => ({ createResourceManager: (input: unknown) => {
   mocked.create(input);
-  return { bind: mocked.bind, dispose: mocked.dispose, settingsChanged: mocked.settingsChanged, status: mocked.status };
+  return { bind: mocked.bind, dispose: mocked.dispose, settingsChanged: mocked.settingsChanged, status: mocked.status, check: mocked.check };
 } }));
 
 describe("resource monitor plugin lifecycle", () => {
@@ -34,7 +34,7 @@ describe("resource monitor plugin lifecycle", () => {
     const paseo = { agents: {} };
     expect(await hooks.get("agent.session_open")!({ request: {} }, { paseo, signal: new AbortController().signal })).toBeUndefined();
     hooks.get("agent.turn_ended")!({}, { paseo });
-    expect(handlers.get(resourceManagerStatusRpc.name)!({}, { paseo })).toEqual({ state: "monitoring" });
+    expect(await handlers.get(resourceManagerStatusRpc.name)!({}, { paseo })).toEqual({ state: "monitoring" });
     expect(mocked.bind).toHaveBeenCalledTimes(3);
     changed(); expect(mocked.settingsChanged).toHaveBeenCalledTimes(1);
     cleanup();

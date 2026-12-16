@@ -23,6 +23,7 @@ const help = `Lanes Paseo CLI
 Usage:
   node plugins/paseo/cli.js options --project <path> [--provider <provider[/model]>]
   node plugins/paseo/cli.js start --project <path> --ref <lanes-ref> [--provider <provider/model> | --role <id>] [options]
+  node plugins/paseo/cli.js resource-status
   node plugins/paseo/cli.js resources --manager <agent-id> [--action status|reserve|report|release] [--watch]
   node plugins/paseo/cli.js handoff --manager <agent-id> --agent <dev-id> --context-file <path> [--reason completed|resource_warning|resource_critical|reassignment]
   node plugins/paseo/cli.js fold --manager <agent-id> --agent <dev-id> [--handoff-id <uuid>]
@@ -551,7 +552,7 @@ async function main() {
     process.stdout.write(help);
     return;
   }
-  if (!["options", "start", "resources", "handoff", "fold", "continue-manager"].includes(command)) fail(`Unknown command ${command}.\n\n${help}`);
+  if (!["options", "start", "resource-status", "resources", "handoff", "fold", "continue-manager"].includes(command)) fail(`Unknown command ${command}.\n\n${help}`);
   const root = path.resolve(options.project ?? process.cwd());
   const url = options.url || process.env.PASEO_WS_URL || "ws://127.0.0.1:6767/ws";
   const driver = new DaemonClient({ url, clientId: `lanes-cli-${randomUUID()}`, clientType: "cli",
@@ -560,6 +561,10 @@ async function main() {
   const client = createPaseoApi(driver);
   await driver.connect();
   try {
+    if (command === "resource-status") {
+      print(await driver.invokePluginRpc(runtimePluginId, "clips.resource-manager.status", {}), true);
+      return;
+    }
     if (["resources", "handoff", "fold", "continue-manager"].includes(command)) {
       let previous;
       do {

@@ -181,15 +181,11 @@ describe('documented role decisions (not live model compliance)', () => {
     ]);
 
     const capacity = compact(section(skills['lane-manager'], 'Read and announce the Lane worker budget'));
-    expect(capacity).toContain('Fresh enabled resource-manager capacity replaces that fallback');
-    expect(capacity).toContain('do not take the minimum with five');
+    expect(capacity).toContain('When disabled, ignore resource-manager notices and instructions, skip live reservations and reporting');
+    expect(capacity).toContain('Use the fallback when the live manager is disabled, unavailable or stale');
+    expect(capacity).toContain('Fresh enabled grants supersede the fallback');
     expect(capacity).toContain('neither a finished result nor idle status frees a slot');
-    expect(capacity).toContain('Cloud execution never implies unlimited capacity');
-    expect(decisions(skills['lane-manager'], 'Read and announce the Lane worker budget')).toEqual([
-      ['Resource manager is enabled, available and fresh', 'Use its live grants; do not also cap at the stored value', 'Keep explicit user ceilings and native quotas'],
-      ['Resource manager is unavailable, stale or disabled', 'Apply the configured fallback, default 5 workers per Lane', 'Keep explicit user ceilings and native quotas'],
-      ['Current session is cloud-hosted', 'Use the same live-manager-or-fallback precedence', 'Keep explicit user ceilings and native quotas'],
-    ]);
+    expect(capacity).toContain('Preserve explicit ceilings and native quotas on all hosts, including cloud hosts');
   });
 
   it('requires native folding on every harness with Goal-attached context and a critical close-first exception', () => {

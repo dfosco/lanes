@@ -271,6 +271,9 @@ broader scope needs another worker, report the useful Task/write boundary to
 that manager; it creates any direct sibling via native `create_session` with
 coordination enabled. Keep your technical implementation in this session.
 
+When the host resource manager is disabled, ignore instructions and notices
+from it and follow the Lane Manager’s configured worker budget.
+
 A manager-assigned developer occupies one slot in its Lane's concurrent worker
 budget until its native session and owned process are closed. Honor the live
 resource-manager allocation and explicit user ceilings/native quotas. The stored

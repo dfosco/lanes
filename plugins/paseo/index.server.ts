@@ -104,7 +104,7 @@ export default function contribute(server: PluginServerContext) {
   handle(laneEnvironmentAssignManagerRpc, (input, { paseo }) => laneEnvironment.assignManager(paseo, input));
   handle(laneEnvironmentClearManagerRpc, (input, { paseo }) => laneEnvironment.clearManager(paseo, input));
   handle(laneEnvironmentContinueRpc, (input, { paseo }) => laneEnvironment.continueManager(paseo, input));
-  handle(resourceManagerStatusRpc, () => resources.status());
+  handle(resourceManagerStatusRpc, async () => { await resources.check(); return resources.status(); });
   handle(resourceChannelRpc, async (input) => ({ ...await resources.channel(input), pendingHandoffs: folding.pending(input.managerId) }));
   handle(resourceHandoffRpc, (input, { paseo }) => folding.handoff(paseo, input));
   handle(resourceFoldRpc, (input, { paseo }) => folding.fold(paseo, input));

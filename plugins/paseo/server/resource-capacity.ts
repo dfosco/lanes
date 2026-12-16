@@ -255,6 +255,11 @@ export function createResourceCapacity(options: { now?: () => number; id?: () =>
       invalidated = false;
       reconcile(now());
     },
+    reset(): void {
+      observation = null;
+      reservations.clear();
+      requests.clear();
+    },
     invalidate(): void { invalidated = true; },
     channel,
   };
