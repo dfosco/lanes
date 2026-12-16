@@ -33,6 +33,17 @@ manager contact. Do not turn either case into a new management layer.
 Follow [model routing and reasoning policy](../lanes/references/model-routing.md) throughout your assigned work. The Lane Manager owns initial model routing; retain the assigned model unless the manager authorizes a different model. Independently adjust only your own reasoning effort at meaningful execution boundaries, based on uncertainty, failures, user speed preference and current phase. Apply changes only through verified host-supported current-session controls, and read back the effective setting. Never assume a skill instruction itself changes the runtime. At policy warning thresholds, follow [boundary checks and managed continuation](../lanes/references/provider-failover.md#boundary-checks-and-managed-continuation): report to the manager at safe boundaries and support a checkpointed continuation; do not self-replace your session or claim a monitor exists.
 
 
+## Context window reminder
+
+When the host reports at least **25% of your current context window used**, nudge
+the manager once at the next safe work boundary if substantial work remains.
+For a standalone assignment, nudge the user. Record a short handoff with the
+Task ref, worktree or candidate, decisions, checks, and next action so a fresh
+session can continue from it. Leave replacement to the manager or user. If a
+Paseo timeline reminder is already visible to the user on a standalone
+assignment, use it as the nudge. Skip the check when current context usage is
+unavailable.
+
 ## Default output and explicit overrides
 
 For a directly authorized implementation outcome, plan and implement it in one

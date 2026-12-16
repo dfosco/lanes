@@ -10,11 +10,13 @@ vi.mock("@getpaseo/plugin/client/ui", () => ({ SidebarRow: () => null }));
 vi.mock("./work-screen", () => ({ WorkScreen: () => null }));
 vi.mock("./settings", () => ({ SettingsScreen: () => null }));
 vi.mock("./lane-composer", () => ({ registerLaneComposerPills: () => () => undefined }));
+vi.mock("./context-nudge", () => ({ ContextNudge: () => null }));
 
 function register() {
   const client = {
     addScreen: vi.fn(), addSidebarHeaderItem: vi.fn(), addWorkspacePanel: vi.fn(),
     addSettingsScreen: vi.fn(), addCommandCenterItem: vi.fn(), openSettings: vi.fn(), openPanel: vi.fn(),
+    addTimelineRenderer: vi.fn(),
   };
   contribute(client as unknown as PluginClientContext);
   return client;

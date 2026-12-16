@@ -5,6 +5,8 @@ import { WorkScreen } from "./client/work-screen";
 import { SettingsScreen } from "./client/settings";
 import { WorkspaceWorkScreen } from "./client/workspace-panel";
 import { registerLaneComposerPills } from "./client/lane-composer";
+import { ContextNudge } from "./client/context-nudge";
+import { contextNudgeItem } from "./shared/context-nudge";
 
 const TITLE = "Lanes";
 
@@ -57,5 +59,10 @@ export default function contribute(client: PluginClientContext) {
     context: "workspace",
     onSelect: ({ openPanel }) => openPanel("work", { location: "workspace" }),
   });
-  return registerLaneComposerPills(client);
+  const removeNudge = client.addTimelineRenderer({ ...contextNudgeItem, Component: ContextNudge });
+  const removePills = registerLaneComposerPills(client);
+  return () => {
+    removePills();
+    removeNudge();
+  };
 }

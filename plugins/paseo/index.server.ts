@@ -10,6 +10,7 @@ import { createResourceManager } from "./server/resource-manager";
 import { resourceManagerPreferences, resourceManagerStatusRpc } from "./shared/resource-manager";
 import { resourceChannelRpc, resourceFoldRpc, resourceHandoffRpc } from "./shared/resource-channel";
 import { createResourceFolding } from "./server/resource-folding";
+import { registerContextNudge } from "./server/context-nudge";
 import {
   laneEnvironmentAssignManagerRpc, laneEnvironmentClearManagerRpc, laneEnvironmentContinueRpc, laneEnvironmentPreferences, laneEnvironmentStatusRpc,
   type LaneEnvironmentSettings,
@@ -81,6 +82,7 @@ export default function contribute(server: PluginServerContext) {
   // SDK 0.11.2 first supplies its subprocess-owned API through a hook or RPC.
   // Sampling starts immediately; notification discovery waits for that context.
   const releases = [
+    registerContextNudge(server, async (workspaceId) => (await laneEnvironment.status(workspaceId)).workspace.enabled),
     server.before("agent.session_open", (_input, { paseo }) => { resources.bind(paseo); }),
     // Lanes environment: create-before may claim the first manager; after-hooks only confirm or observe.
     server.before("agent.create", async ({ request }, { paseo }) => laneEnvironment.beforeAgentCreate(request, paseo)),

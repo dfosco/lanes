@@ -35,6 +35,14 @@ Paseo may start or promote a Lane Manager through automatic first-agent election
 
 Follow [provider quota awareness and failover](../lanes/references/provider-failover.md) when dispatching work through Paseo. Read fresh host-owned quota reports and evaluate only the five-hour window. The 95% dispatch threshold is the policy default (`handoffThreshold`); the effective user `model_routing_policy` may set different `warningThresholds` and `handoffThreshold` values and overrides that default. At each warning or handoff boundary, the current manager proactively refreshes the saved policy and corrects routing as [boundary checks and managed continuation](../lanes/references/provider-failover.md#boundary-checks-and-managed-continuation) describes, including policy-driven model correction and checkpointed provider continuation through a durable host helper. A threshold is a correction trigger, not proof that an existing agent can safely be replaced immediately. Never silently choose an unapproved paid provider or claim automatic monitoring exists when it has not been wired.
 
+## Context window reminder
+
+At **25% of reported context used**, nudge the user once at a safe boundary if
+work remains. A visible Paseo reminder counts. Checkpoint the work refs, active
+workers and worktrees, decisions, and next action for a fresh session. Codex
+`/fork` carries the history forward. Follow the normal folding procedure for
+workers. Skip the check when context usage is unavailable.
+
 
 ## Model selection and reasoning effort
 
@@ -849,30 +857,12 @@ Use the supported Paseo `update_agent` API (or inspect the installed CLI help
 before using its equivalent), then read the agent back and confirm the exact ID
 and title. Use native metadata to verify identity, assignment, and permission.
 
-For new Paseo worker dispatch on a host with the Lanes plugin, use the plugin's
-automatic role route. A plain `start`
-for a Lane infers `lane-manager`; a Goal or Task infers `lane-dev`. With no
-`--provider`, the plugin applies the saved ranked Routing policy, provider
-quota checks, per-entry effort and provider-scoped role defaults. Do not turn a
-saved preference into a manual `--provider` override. Use `--role <id>` only
-when selecting a specific plugin-owned role. Use `--provider <provider/model>`
-when the user chose that exact model or when intentionally making a manual
-override; the plugin still validates the live provider, permission, effort and
-features. `--thinking`, `--mode`, `--permission` and `--feature` require an
-explicit `--provider` because they apply to a particular model. Read the dry-run
-resolution and native launch readback, and report any mismatch with the saved
-route or selected override without changing durable preferences. For a manual
-provider/model override, discover that model's supported `--thinking` values
-before choosing an effort; for manual fallback, use the discovered `--thinking`
-values instead of assuming an effort ID.
-
-If the installed plugin's routed launch is blocked, do not treat that as a
-missing plugin or fall back to `paseo.create_agent`, `paseo run`, or a raw API
-call. Keep the Task pending and report the routing error. A model rejection
-does not authorize copying the manager's model into a worker launch.
-Do not probe quota or model access by starting workers. After creation, report
-startup only after native readback confirms execution; a returned agent ID alone
-means created.
+Use [Paseo's routed role launch](../lanes/references/paseo.md#configure-a-new-session-only-when-needed)
+for new workers. Use `--provider <provider/model>` only for an intentional
+override, with discovered `--thinking` values. Check the dry run and native
+readback, and report route mismatches without changing saved preferences. If
+routing is blocked, leave the Task pending and report the error. Never bypass
+that error with a raw launch or probe provider access by starting a worker.
 
 Inspect supported host capabilities and existing agents. The plugin's
 [agent-role registry](../lanes/references/paseo.md#plugin-owned-roles-and-the-workspace-environment)

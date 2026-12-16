@@ -40,8 +40,8 @@ describe("resource monitor plugin lifecycle", () => {
     cleanup();
     expect(mocked.dispose).toHaveBeenCalledTimes(1);
     expect(unsubscribe).toHaveBeenCalledTimes(1);
-    // Three Lanes environment hooks (agent.create before, agent.created, workspace.created) join the resource hooks.
-    expect(releases).toHaveLength(13);
+    // The Lanes environment and context reminder each add three hooks.
+    expect(releases).toHaveLength(16);
     expect(handlers.has("clips.lane-environment.status")).toBe(true);
     expect(handlers.has("clips.lane-environment.assign-manager")).toBe(true);
     expect(handlers.has("clips.lane-environment.clear-manager")).toBe(true);

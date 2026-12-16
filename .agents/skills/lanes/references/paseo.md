@@ -439,6 +439,13 @@ or model. The result reports `selectedRoute` (null when unrouted), a
 starts no demotion-only turn on the exited provider), and limitations including
 verified readback gaps.
 
+At turn end, Lanes uses the provider-reported current context window to show a
+timeline reminder at 25% used. This covers sessions in enabled workspaces and
+sessions with an explicit Lanes work binding. Each session has one reminder row.
+The reminder consumes no model turn. Continue unfinished work from a short
+checkpoint or worker handoff. A provider without current context telemetry
+produces no timeline reminder.
+
 While the Paseo TypeScript SDK agent handle lacks an in-process rename method,
 the public Paseo CLI (`paseo agent update --name <name>`) is available on the
 daemon host. On explicit manager assignment or continuation, the plugin uses
