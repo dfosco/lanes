@@ -409,7 +409,8 @@ dispatch minimum: batch independent checks and launch when they pass.
    requests, coverage and genuine prerequisites; recover the actual revisions.
    Missing records, failed/partial writes, stale revisions or unresolved true
    prerequisites stop affected dispatch. Reread and reconcile, never force a
-   stale write or launch based only on an intended payload.
+   stale write or launch based only on an intended payload. Do not fabricate
+   earlier records or backdate a late correction.
 4. **Show the plan-to-worker map.** Give the user concise repository/Lane/Goal/
    Task refs, intended outcomes, dependencies, write boundaries and the worker
    or execution role responsible. For a not-yet-created worker, name its planned
@@ -429,7 +430,8 @@ dispatch minimum: batch independent checks and launch when they pass.
    the worker. It discovers its supported invocation or uses ordinary repo
    investigation when unavailable, and escalates genuine scope or interface
    decisions. Task retrieval, including any optional repo-local SigMap query,
-   belongs to that worker in its workspace. Every native dev launch config must include the resolved
+   belongs to that worker in its workspace; do not install tools or hooks to
+   dispatch a Task. Every native dev launch config must include the resolved
    `lane-worker` skill body (using the trusted bundled fallback from worker
    resolution when needed), separate from the work prompt.
    On amendments, send the delta and updated canonical refs/revisions; do not
@@ -677,7 +679,9 @@ PR boundaries.
 
 Keep two-way contact with the resource manager throughout execution. Read fresh
 capacity at each planning boundary and before dispatch; reserve granted capacity
-before launching; report actual sessions, handoffs, folds and failures. Use
+before launching; report actual sessions, handoffs, folds and failures. Observe
+updated pressure and allocations rather than treating the first reading as a
+permanent budget. Use
 the [Paseo channel](../lanes/references/paseo.md#resource-coordination-and-folding)
 there; discover supported equivalents on other harnesses.
 
@@ -762,7 +766,8 @@ in either case, not isolated microsteps:
 Require useful Task-level parallelism where dependency-ready work has
 non-conflicting writes and resources permit it, with one integration,
 verification and shared-record coordinator. Sequence real prerequisites and
-coupled edits; never invent filler Tasks or worker quotas. Generic delegation
+coupled edits; never invent filler Tasks or worker quotas. A single dev session
+can serialize a bounded cut. Generic delegation
 guidance does not override host-specific session topology or user resource
 limits.
 
@@ -1020,7 +1025,8 @@ locks are not a scheduler or lease.
 
 Authentication, credentials, external-action approval, exact project/ref/session
 targets, atomic writes, journal locks, stale-revision detection and acceptance
-attribution remain enforced. Skill text cannot disable hardcoded checks in a
+attribution remain enforced. Reread and reconcile genuine conflicts. Skill text
+cannot disable hardcoded checks in a
 separately installed integration; report the distinction instead of claiming a
 bypass.
 
