@@ -104,6 +104,7 @@ describe("Paseo work mapping", () => {
     expect(managerPrompt).not.toContain("do not begin management");
     expect(managerPrompt).toContain("verified top-level workspace dev agents the user can steer directly");
     expect(managerPrompt).toContain("Review their evidence without taking over implementation");
+    expect(managerPrompt).toContain("Dispatch first");
   });
 });
 
@@ -124,6 +125,9 @@ describe("generated work execution contexts", () => {
     expect(prompt).toMatch(/In every handoff, instruct the top-level dev owner.*Plan and execute parallel Tasks/);
     expect(prompt).toContain("Do not create or direct the owner's sub-agents yourself");
     expect(prompt).toContain("Mediate competing approaches with the developers");
+    expect(prompt).toContain("Dispatch first");
+    expect(prompt).toContain("never sub-agents");
+    expect(prompt).not.toContain("use sub-agents for as much useful feasible Task work as possible");
     expect(prompt).not.toContain("run validation or babysit workers yourself");
     expect(prompt).not.toContain("assigning each worker Task IDs and contracts");
   });

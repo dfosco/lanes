@@ -83,8 +83,9 @@ integration obligations, write conflicts and feasible Task-level parallelism;
 serialize coupled work or resource-limited execution with one integration and
 shared-record coordinator. Task count alone proves neither coverage nor progress.
 
-A Lane Manager uses the current harness's execution path: Paseo workspace
-agents, direct coordinated Copilot App children, or other harnesses' available
+A Lane Manager uses the current harness's execution path: Paseo top-level
+workspace agents (never sub-agents), direct coordinated Copilot App children,
+or other harnesses' available
 native sub-agents even if they are not user-steerable. When no delegation
 primitive exists, the manager implements and verifies authorized Tasks itself,
 linearly in dependency/dispatch order. Missing delegation does not bypass denied

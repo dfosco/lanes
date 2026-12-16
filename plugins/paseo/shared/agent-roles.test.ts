@@ -69,6 +69,9 @@ describe("built-in roles", () => {
     expect(byId["deep-reasoning"].instructions).toBe("");
     expect(byId["deep-reasoning"].skills).toEqual([]);
     expect(byId["fast-implementation"].instructions).toBe("");
+    expect(byId["lane-manager"].revision).toBe(2);
+    expect(byId["lane-manager"].instructions).toContain("Dispatch first");
+    expect(byId["lane-manager"].instructions).toContain("Sub-agents are prohibited unconditionally");
     expect(byId["lane-manager"].skills).toEqual(["lane-manager"]);
     expect(byId["lane-dev"].skills).toEqual(["lane-worker"]);
   });

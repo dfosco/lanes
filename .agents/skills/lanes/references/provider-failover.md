@@ -55,7 +55,7 @@ node plugins/paseo/cli.js continue-manager --manager '<observed-current-manager-
   --route-policy --expected-revision <observed-environment-revision>
 ```
 
-`paseo wait` returns as soon as the agent reports idle; it does not inspect background tool processes, so confirm writes settled before continuing. Do not assume an ordinary shell command, in-turn background job, or sub-agent survives the manager's end of turn. If the harness offers no durable helper, preserve the checkpoint file and ask the host or user to run the exact `continue-manager` command after the turn ends. This stays boundary-triggered: do not schedule recurring checks, and do not claim a periodic monitor exists.
+`paseo wait` returns as soon as the agent reports idle; it does not inspect background tool processes, so confirm writes settled before continuing. Do not assume an ordinary shell command, in-turn background job, or sub-agent survives the manager's end of turn. If the harness offers no durable helper, preserve the checkpoint file and ask the host or user to run the exact `continue-manager` command after the turn ends. This stays boundary-triggered: do not schedule recurring checks, and do not claim a periodic monitor exists. Continuation never substitutes a sub-agent for a missing helper. On Paseo the successor manager dispatches only through top-level tabs; a blocked launch leaves the handoff undispatched.
 
 Provider changes for an active dev require a manager-mediated, checkpointed continuation; do not treat a model update or interrupted turn as provider failover. For an active dev:
 1. Detect threshold at a safe boundary or receive a quota-refusal signal. Notify the Lane Manager, without treating quota as task completion.

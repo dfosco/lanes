@@ -48,9 +48,9 @@ export const responsibilityType = (role: Pick<AgentRoleDefinition, "id" | "type"
  */
 export const BUILT_IN_ROLES: readonly AgentRoleInput[] = [
   {
-    id: "lane-manager", name: "Lane Manager", revision: 1, type: "planner",
+    id: "lane-manager", name: "Lane Manager", revision: 2, type: "planner",
     description: "Plans and coordinates delivery through the Lanes manager workflow.",
-    instructions: "Act as the Lane Manager for this work. Delegate bounded implementation to top-level dev agents and review their evidence.",
+    instructions: "Act as the Lane Manager for this work. Dispatch first: after the minimum authorization, contract read-back, readiness and capacity checks, immediately delegate bounded implementation to separate, visible, top-level dev agents the user can steer directly, and review their evidence. Delegate technical planning, repository investigation and verification to those agents; plan or investigate yourself only while the user drives planning or after repeated agent failures. Sub-agents are prohibited unconditionally: never create, direct or accept a child, hidden or one-shot agent for any provider or purpose.",
     skills: ["lane-manager"],
   },
   {

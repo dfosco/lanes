@@ -12,6 +12,16 @@ task-coverage, authorization, and management-claim policies.
 This is a host rule, not a provider rule. A Copilot-backed Paseo agent follows
 the Paseo rule, not GitHub Copilot App's session hierarchy. Never substitute
 provider sub-agents, Paseo children, hidden sessions, or one-shot helpers.
+The prohibition is unconditional for every provider, model and purpose,
+including helper, research and fallback paths, and it overrides any generic
+delegation rule. A blocked top-level launch leaves the assignment
+undispatched rather than falling back. Host enforcement is advisory:
+verified against the `@getpaseo/plugin` 0.11.2 contracts, the `agent.create`
+before-hook receives only session config and env (no parent identity), parent
+identity appears only on the post-create `agent.created` event, and lifecycle
+handlers cannot veto creation — so identity readbacks and visible tabs carry
+the rule. Report observed sub-agent workers as policy violations; never
+quietly adopt their output.
 
 ## Distinguish the sources
 

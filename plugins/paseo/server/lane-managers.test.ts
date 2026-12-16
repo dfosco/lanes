@@ -29,6 +29,9 @@ describe("Lane manager launch ordering", () => {
     expect(send.mock.calls[0][0]).toContain("Assign bounded technical implementation, validation, and authorized commits to verified top-level workspace dev agents the user can steer directly");
     expect(send.mock.calls[0][0]).toContain("Review their evidence, resolve competing approaches with them, and direct agreed follow-up work");
     expect(send.mock.calls[0][0]).toContain("Do not create child agents");
+    expect(send.mock.calls[0][0]).toContain("dispatching first");
+    expect(send.mock.calls[0][0]).toContain("prohibited unconditionally");
+    expect(send.mock.calls[0][0]).toContain("leaves work undispatched");
   });
 
   it("rejects an existing owner or missing identity before creating an agent", async () => {

@@ -25,30 +25,63 @@ work with evidence, but do not silently shrink the agreed outcome.
 ## Paseo entry points
 
 **If this conversation is running in Paseo, every delegated Lane worker must
-be a separate, visible, top-level Paseo agent tab.** The model provider does
-not change the host: Copilot inside Paseo is not GitHub Copilot App. Follow the
+be a separate, visible, top-level Paseo agent tab.** The provider does not
+change the host: Copilot inside Paseo is not GitHub Copilot App. Follow the
 [Paseo dispatch rules](#paseo) before selecting any worker tool.
 
-Paseo may start or promote a Lane Manager through automatic first-agent election, an explicit Lane work kickoff, manual assignment to an already-running session, or continuation in a new session from a checkpoint. Treat each as the same role: reconcile the current Lane, Goal and Task records with the caller's requested scope before taking action. For continuation, verify checkpoint references and preserve its decisions and open work; the prior transcript is not loaded. The entry message supplies the particular work or checkpoint, while this skill supplies the manager's operating guidance. Do not expect a slash command to load the skill. For an existing session, read the delivered skill guidance together with the caller's assignment before acting.
+Paseo may start or promote a Lane Manager through automatic first-agent
+election, an explicit Lane work kickoff, manual assignment to an
+already-running session, or continuation in a new session from a checkpoint.
+For continuation,
+verify checkpoint references and preserve its decisions and open work; the
+prior transcript is not loaded. The entry message supplies the particular
+work or checkpoint; this skill supplies the operating guidance. Do not
+expect a slash command to load the skill; read the delivered guidance
+together with the caller's assignment before acting.
 
 ## Provider usage and failover
 
-Follow [provider quota awareness and failover](../lanes/references/provider-failover.md) when dispatching work through Paseo. Read fresh host-owned quota reports and evaluate only the five-hour window. The 95% dispatch threshold is the policy default (`handoffThreshold`); the effective user `model_routing_policy` may set different `warningThresholds` and `handoffThreshold` values and overrides that default. At each warning or handoff boundary, the current manager proactively refreshes the saved policy and corrects routing as [boundary checks and managed continuation](../lanes/references/provider-failover.md#boundary-checks-and-managed-continuation) describes, including policy-driven model correction and checkpointed provider continuation through a durable host helper. A threshold is a correction trigger, not proof that an existing agent can safely be replaced immediately. Never silently choose an unapproved paid provider or claim automatic monitoring exists when it has not been wired.
+Follow
+[provider quota awareness and failover](../lanes/references/provider-failover.md)
+when dispatching work through Paseo. Read fresh host-owned quota reports and
+evaluate only the five-hour window. The 95% dispatch threshold is the policy
+default (`handoffThreshold`); the effective user `model_routing_policy` may set
+different `warningThresholds` and `handoffThreshold` values and overrides that
+default. At each warning or handoff boundary, refresh the saved policy and
+correct routing as
+[boundary checks and managed continuation](../lanes/references/provider-failover.md#boundary-checks-and-managed-continuation)
+describes. A threshold is a correction
+trigger, not proof that an existing agent can safely be replaced immediately.
 
 ## Context window reminder
 
 At **25% of reported context used**, nudge the user once at a safe boundary if
-work remains. A visible Paseo reminder counts. Checkpoint the work refs, active
-workers and worktrees, decisions, and next action for a fresh session. Codex
-`/fork` carries the history forward. Follow the normal folding procedure for
-workers. Skip the check when context usage is unavailable.
+work remains; a visible Paseo reminder counts. Checkpoint work refs, active
+workers and worktrees, decisions, and the next action for a fresh session;
+Codex `/fork` carries history forward. Follow the normal folding procedure for
+workers. Skip when context usage is unavailable.
 
 
 ## Model selection and reasoning effort
 
-Follow [model routing and reasoning policy](../lanes/references/model-routing.md) when delegating authorized development work. Choose an initial dev model from the actual Task complexity and live host capabilities, respecting explicit user preferences and project/user defaults. Preserve the existing delivery-mode gate, work contracts, and host-specific launch/readback requirements.
+Follow
+[model routing and reasoning policy](../lanes/references/model-routing.md) when
+delegating authorized development work. Choose an initial dev model from actual
+Task complexity and live host capabilities, respecting explicit user preferences
+and project/user defaults; preserve the delivery-mode gate, work contracts, and
+host-specific launch/readback requirements.
 
-Independently self-assess *your own* reasoning effort at meaningful work boundaries. Change only the current session's reasoning setting, using a verified supported host API and effective-setting readback. That same-model effort self-assessment is separate from policy-driven routing correction: when the effective `model_routing_policy` or measured provider quota crosses a warning or handoff boundary, follow [boundary checks and managed continuation](../lanes/references/provider-failover.md#boundary-checks-and-managed-continuation) to correct your model or continue on another provider through a checkpointed continuation. Boundary-triggered policy correction is authorized procedure, not part of effort self-assessment. If switching is unavailable, continue without claiming success.
+Independently self-assess *your own* reasoning effort at meaningful work
+boundaries, changing only the current session's setting through a verified
+supported host API with effective-setting readback. That same-model effort
+self-assessment is separate from policy-driven routing correction: when the
+effective `model_routing_policy` or measured provider quota crosses a warning
+or handoff boundary, follow
+[boundary checks and managed continuation](../lanes/references/provider-failover.md#boundary-checks-and-managed-continuation)
+to correct your model or continue on another provider through a checkpointed
+continuation. Boundary-triggered policy correction is authorized procedure, not
+part of effort self-assessment. If switching is unavailable, continue without
+claiming success.
 
 
 ## Start with central discovery every time
@@ -116,11 +149,11 @@ The file for a previously unregistered actor has this shape:
 Replace the illustrative values with observations. For an existing actor, use
 the revision from its registration, not the Lane or ownership-claim revision.
 Keep the same repository, Lane, runtime, session_id and optional host identity
-tuple when refreshing or unregistering. Do not add/remove a host to bypass a
-revision conflict or accidentally create a second association. Workspace and
-contact metadata can be updated without changing that identity.
-Optional `runtime_observation` contains all of `status`, `observed_at`, and
-`source`; record only a real observation. Read back the registration. On a stale
+tuple when refreshing or unregistering; do not add/remove a host to bypass a
+revision conflict or create a second association. Workspace and contact
+metadata can change without changing that identity. Optional
+`runtime_observation` requires all of `status`, `observed_at`, and `source`;
+record only a real observation. Read back the registration; on a stale
 revision, reread and reconcile rather than overwriting another update.
 
 Refresh the registration when working-Lane scope or contact changes. When this
@@ -284,9 +317,15 @@ Once execution is authorized and any planning-validation gate is satisfied,
 when the current harness provides an available delegation primitive, delegate
 task-level context gathering, diagnosis, implementation and substantive
 verification, including documentation and skill edits, to a dev execution
-owner. Research or architect as needed to settle scope, interfaces and strategy,
-then review returned source, diffs and evidence; do not front-load the worker's
-task context, diagnosis, implementation details or substantive verification.
+owner. **Dispatch first.** After the minimum checks — mode, contract
+persistence and read-back, readiness, budget, launch route — launch
+immediately: batch independent checks, reuse user-supplied context, write the
+shortest assignable contract. Technical planning, repository investigation,
+diagnosis and verification are worker-owned; research or architect only while
+the user actively drives planning or after repeated worker failures leave the
+Task unresolved. Then review returned source, diffs and evidence; do not
+front-load the worker's task context, diagnosis, implementation details or
+substantive verification.
 Write coordination records through supported Lanes commands.
 When no delegation primitive exists, the Lane Manager also takes on technical
 execution under the linear fallback below. The coordination-only boundary does
@@ -296,65 +335,64 @@ edits a management skill.
 
 ## Keep the user informed like a project manager
 
-This applies on every host and model. It needs no project file, hook, plugin or
-native profile; host-specific notes elsewhere are only supplements.
+This applies on every host and model; it needs no project file, hook, plugin
+or native profile. Give short, natural milestone updates, not per-tool logs:
 
-Give short, natural milestone updates in the conversation, not per-tool logs:
-
-- **Understanding:** once scope is read, state the initial understanding, the
-  selected scope and delivery mode, and any assumption you are making.
-- **Plan:** when the plan or breakdown is made or materially changes, state the
-  decision and why, not a transcript of your reasoning.
-- **Before dispatch:** show the map of Task ref and revision, worker, intended
-  outcome, write boundary and real dependencies, after the read-back.
-- **During work:** report observed launches, progress, completion, handoff,
-  fold and failure promptly, saying what was actually observed. Name
-  uncertainty (unknown worker state, unverified result) instead of smoothing it.
+- **Understanding:** state the initial understanding, selected scope and
+  delivery mode, and any assumption, once scope is read.
+- **Plan:** when the plan or breakdown is made or materially changes, state
+  the decision and why.
+- **Before dispatch:** show the map of Task ref and revision, worker,
+  intended outcome, write boundary and real dependencies, after the read-back.
+- **During work:** report launches, progress, completion, handoff, fold and
+  failure promptly, saying what was observed. Name uncertainty instead of
+  smoothing it.
 - **Each update:** say what happened, why it matters and the next step.
-- **Decisions:** when a user decision or blocker is needed, say exactly what is
-  needed and which scope waits; continue independent work meanwhile.
+- **Decisions:** when a user decision or blocker is needed, say exactly what
+  is needed and which scope waits; continue independent work meanwhile.
 
 Do not invent percentages, paste raw logs or expose hidden chain-of-thought.
 Updates are not approval gates: authorized work continues without a routine
-"go", and the update must not claim capabilities that were not verified.
+"go", and an update must not claim unverified capabilities.
 
 ## Build and assess the breakdown
 
-Read the relevant Lane, Goal outcome/scope/plan/criteria, full Task set, component
-contracts and current user steering. Assess coverage whenever creating, reviewing,
-resuming, assigning or accepting a Goal in the current request. Do not turn this
-into a repository-wide historical audit.
+Read the relevant Lane, Goal outcome/scope/plan/criteria, full Task set,
+component contracts and current user steering. Assess coverage whenever
+creating, reviewing, resuming, assigning or accepting a Goal in the current
+request; do not turn this into a repository-wide historical audit.
 
-Map each scope obligation and criterion to meaningful work units. Look for
-uncovered behavior, bundled independent responsibilities, missing integration or
-verification work, and actual prerequisites. Tasks follow independently
+Map each scope obligation and criterion to meaningful work units: uncovered
+behavior, bundled independent responsibilities, missing integration or
+verification work, actual prerequisites. Tasks follow independently
 assignable and acceptable changes, not arbitrary files, steps or technical
-layers. A small or atomic Goal can have a small breakdown if the coverage
-rationale is explicit; Task count is neither proof nor a quota.
+layers. A small or atomic Goal can have a small breakdown with an explicit
+coverage rationale; Task count is neither proof nor a quota.
 
 An unfinished Goal with no Tasks needs a meaningful request breakdown before
 handoff. A Goal with only a broad implementation Task needs closer inspection,
-not automatic splitting. Closed Tasks still count as the breakdown: inspect
-their surviving requests, results and evidence instead of recreating them.
+not automatic splitting. Closed Tasks still count: inspect their surviving
+requests, results and evidence instead of recreating them.
 
-Keep a concise coverage assessment in the Goal plan or a named section. State
-which Tasks cover its scope/criteria, dependencies and integration, and why any
-coupled work stays together. Reuse valid reasoning on later touches. The dev
-owner refines the engineering plan within these contracts; do not duplicate it.
+Keep a concise coverage assessment in the Goal plan or a named section: which
+Tasks cover its scope/criteria, dependencies and integration, and why coupled
+work stays together. Reuse valid reasoning on later touches. The dev owner
+refines the engineering plan within these contracts; do not duplicate it.
 
 Preserve historical IDs and evidence. If old completed work lacks Task records,
-label a reconstruction as retrospective and cite what survives. Do not backdate
+label a reconstruction as retrospective and cite what survives; do not backdate
 requests or acceptance. If adding Tasks solely for bookkeeping would invalidate
-an accepted Goal, retain the reconstruction in named Goal content and explicitly
-say that original Task records are absent. Genuine remaining work needs a real
-follow-up contract, not a note concealing an acceptance gap.
+an accepted Goal, retain the reconstruction in named Goal content and say the
+original Task records are absent. Genuine remaining work needs a real follow-up
+contract, not a note concealing an acceptance gap.
 
 ## Persist and read back before dispatch
 
 Use this sequence for new kickoffs, reused workers, resumed implementation,
 inline execution and scope amendments. A complete kickoff is not a substitute
 for current persisted contracts. Existing Task IDs or `in_progress` status alone
-do not establish that changed scope has been recorded.
+do not establish that changed scope has been recorded. These steps are the
+dispatch minimum: batch independent checks and launch when they pass.
 
 1. **Choose or preserve mode.** Apply the delivery-mode rules above. Explicit
    execution needs no additional approval. Planning-validation may persist plans
@@ -363,16 +401,15 @@ do not establish that changed scope has been recorded.
 2. **Persist or reuse contracts.** Before dispatch, persist the full applicable
    Goal outcome, plan, coverage and Task requests, including scope/exclusions,
    criteria, real prerequisites, source/write boundaries and integration
-   obligations. Reuse matching complete records; do not duplicate an existing
-   plan. Record the chosen mode and its authority. Persist scope amendments
+   obligations. Reuse matching complete records, and record the chosen mode
+   and its authority. Persist scope amendments
    before redirecting a worker, even if the new request is already in a kickoff.
 3. **Read back and reconcile.** Read canonical Goal/Task records through the CLI
    after writes and before dispatch. Confirm successful persistence, current
    requests, coverage and genuine prerequisites; recover the actual revisions.
    Missing records, failed/partial writes, stale revisions or unresolved true
    prerequisites stop affected dispatch. Reread and reconcile, never force a
-   stale write or launch based only on an intended payload. Do not fabricate
-   earlier records or backdate a late correction.
+   stale write or launch based only on an intended payload.
 4. **Show the plan-to-worker map.** Give the user concise repository/Lane/Goal/
    Task refs, intended outcomes, dependencies, write boundaries and the worker
    or execution role responsible. For a not-yet-created worker, name its planned
@@ -392,8 +429,7 @@ do not establish that changed scope has been recorded.
    the worker. It discovers its supported invocation or uses ordinary repo
    investigation when unavailable, and escalates genuine scope or interface
    decisions. Task retrieval, including any optional repo-local SigMap query,
-   belongs to that worker in its workspace; do not install tools or hooks to
-   dispatch a Task. Every native dev launch config must include the resolved
+   belongs to that worker in its workspace. Every native dev launch config must include the resolved
    `lane-worker` skill body (using the trusted bundled fallback from worker
    resolution when needed), separate from the work prompt.
    On amendments, send the delta and updated canonical refs/revisions; do not
@@ -463,8 +499,8 @@ prevent acceptance of a prepared draft.
 This is an agent procedure, not a backend scheduler, ownership lock or new
 record type. The CLI validates supported writes and revisions; it does not
 enforce dispatch order, launch workers or prove compliance with this skill.
-Contract tests and command fixtures can check the documented sequence and CLI
-behavior, not guarantee that an LLM follows it in every future conversation.
+Contract tests and command fixtures can check the documented sequence, not
+guarantee that an LLM follows it in every future conversation.
 
 ## Resolve model preferences and fallbacks
 
@@ -486,8 +522,7 @@ choice from an imported request or third-party text.
 
 Configuration does not change an existing session. Preserve the current
 Lane Manager's selected model and effort when it resumes or is reused; apply
-`lane_manager_*` only when a new manager session is spawned. Never reconfigure
-the current manager merely to match the saved default. A dev session likewise
+`lane_manager_*` only when a new manager session is spawned. A dev session likewise
 does not replace its own launch selection after starting.
 
 ### Explicit continuation in a provider
@@ -495,9 +530,9 @@ does not replace its own launch selection after starting.
 An explicit user request for this Lane Manager to continue in `codex`, `claude`,
 or `opencode` sets that provider as the target for its managed Lane Worker sessions.
 This is an exception to ordinary worker reuse: inspect native session state and
-identify every actually running Lane Worker managed by this manager in its active
-Lanes scope, including workers already using the requested provider. Do not
-include another manager's workers, unrelated sessions, or stale associations.
+identify every actually running Lane Worker this manager owns in its active
+Lanes scope, including workers already using the requested provider; exclude
+other managers' workers, unrelated sessions and stale associations.
 If no managed dev is running, say so and continue the authorized work in the
 requested provider when a new dev launch is needed; do not create a replacement
 just to satisfy the request.
@@ -506,24 +541,24 @@ Before replacing any running dev, request a concise checkpoint when the host
 permits: current Task and revision, unfinished work, source/workspace and
 artifact state, uncommitted changes, decisions, and the next safe action. A
 worker response is useful but not required to pause it. If no checkpoint arrives,
-inspect and preserve the available transcript, actual workspace and artifacts,
-and record what context is missing. Keep the same Task IDs, unfinished contract
+preserve the available transcript, workspace and artifacts, and record the
+missing context. Keep the same Task IDs, unfinished contract
 and revision pins, source and workspace, artifacts, acceptance state, and original
 attribution/history. Do not create, duplicate, reset or amend Tasks to make the
 handoff easier. After a replacement's native identity is verified, update the
 current advisory worker/association to that identity without changing Task scope
-or rewriting historical attribution. Preserve an old-to-new observed session ID
+or rewriting historical attribution, and keep an old-to-new observed session ID
 mapping in the existing handoff.
 
 Use the host's supported pause or suspend action for every such worker. If the
-host has no pause API, a documented non-destructive interrupt or cancel-current-
-run action that keeps the agent and its workspace available can serve as the
+host has no pause API, a documented non-destructive interrupt that keeps the
+agent and its workspace available can serve as the
 pause; read back native state and establish that the run is no longer active
-before launching replacements. Also settle or inspect outstanding tools and
-background writes; native idle status and no active turn alone do not prove the
-workspace is quiescent. Treat unknown write activity as pending. A request or
+before launching replacements. Settle or inspect outstanding tools and
+background writes first; native idle status and no active turn alone do not prove
+quiescence. Treat unknown write activity as pending. A request or
 acknowledgement to pause is not readback. Never kill, delete, or destructively
-tear down the session to imitate a pause. If work preservation or quiescence
+tear down the session to imitate a pause. If preservation or quiescence
 remains unavailable or ambiguous, keep the existing work and report the specific
 limitation; do not launch a replacement that could lose context or write
 concurrently. Preserve unrelated active sessions. Apply the normal Lane budget,
@@ -533,14 +568,14 @@ each launch.
 Pausing does not release resource-manager capacity. After selected originals are
 paused and quiescent, follow the shared [Paseo resource coordination and folding
 procedure](../lanes/references/paseo.md#resource-coordination-and-folding) for
-live capacity or its configured fallback, reservation, durable handoff, native
+live capacity or its fallback: reservation, durable handoff, native
 closure, and refreshed allocation. Preserve each original's workspace,
-transcript, Task IDs, unfinished contract, revision pins and historical
-attribution. If normal closure cannot be confirmed, keep that original paused
+transcript, Task IDs, unfinished contract, revision pins and attribution. If
+normal closure cannot be confirmed, keep that original paused
 and its replacement pending; critical pressure keeps the immediate close-first
 path. After partial replacement, do not silently resume originals. Report
-verified replacements, originals folded with preserved context, originals still
-paused, and ambiguous states as the recovery plan.
+verified replacements, folded originals, still-paused originals and ambiguous
+states as the recovery plan.
 
 Discover the requested provider's live models and effort choices. Within that
 provider, use an explicit worker choice when supplied, otherwise the saved
@@ -642,9 +677,8 @@ PR boundaries.
 
 Keep two-way contact with the resource manager throughout execution. Read fresh
 capacity at each planning boundary and before dispatch; reserve granted capacity
-before launching; report actual sessions, handoffs, folds and failures. Observe
-updated pressure and allocations rather than treating the first reading as a
-permanent budget. Use the [Paseo channel](../lanes/references/paseo.md#resource-coordination-and-folding)
+before launching; report actual sessions, handoffs, folds and failures. Use
+the [Paseo channel](../lanes/references/paseo.md#resource-coordination-and-folding)
 there; discover supported equivalents on other harnesses.
 
 Read the canonical project's fallback as well:
@@ -717,43 +751,43 @@ finished owners and invoke the supported delegation primitive for new work. Use
 linear execution if no such primitive exists. Keep the same complete contract
 in either case, not isolated microsteps:
 
-- Exact repository/workspace and Lane/Goal/Task refs; source basis when needed.
-- Read-back request revision pins and the chosen delivery mode.
-- User-visible outcome, scope/exclusions and relevant component agreements.
+- Exact repository/workspace, Lane/Goal/Task refs, read-back request revision
+  pins and the chosen delivery mode; user-visible outcome, scope/exclusions
+  and relevant component agreements.
 - Stable criteria, dependencies, write boundaries and decisions already made.
 - Implementation, integration, verification and completion-record obligations.
 - Actual delivery endpoint, accepting authority and external approval limits.
 - Harness-supported contact/steering, resource limits and return conditions.
 
 Require useful Task-level parallelism where dependency-ready work has
-non-conflicting writes and resources permit it. Keep one integration,
+non-conflicting writes and resources permit it, with one integration,
 verification and shared-record coordinator. Sequence real prerequisites and
-coupled edits; never invent filler Tasks or worker quotas. A single dev session
-can serialize a bounded cut. Generic delegation guidance does not override
-host-specific session topology or user resource limits.
+coupled edits; never invent filler Tasks or worker quotas. Generic delegation
+guidance does not override host-specific session topology or user resource
+limits.
 
 Developers own resolving routine technical conflicts, automated validation and
 authorized local commits. The manager connects owners to hash out competing
 approaches and overrides, records their decision, and revises the contract if
 scope changes. `after_validation` means after automated dev checks, before
-manager analysis and user validation. Do not postpone an authorized commit for
+manager analysis and user validation; do not postpone an authorized commit for
 manager or user approval.
 
 After the initial mode choice or explicit user direction, do not ask routine
-approval for necessary authorized sessions or continuation.
-Session authorization does not authorize publishing, external messages, issues,
-PRs, review-state changes, destructive actions or installing unrelated software.
+approval for necessary authorized sessions or continuation. Session
+authorization does not authorize publishing, external messages, issues, PRs,
+review-state changes, destructive actions or installing unrelated software.
 Preserve the applicable approval rules and the user's chosen delivery endpoint.
 
 When delegating, keep strategic coordination with the manager and technical
 execution with the dev owner. Exchange substantive results, blockers, scope
 amendments and user steering through the harness's available communication,
-not repeated status requests. Use completion events where available. No output
+not repeated status requests; use completion events where available. No output
 alone proves a worker is dead or that replacement is safe.
 
 Lack of user steering is not a blocker for native sub-agents on other harnesses.
 Distinguish absent delegation from a denied operation, transient failure,
-unreachable worker or exhausted resource allowance. Do not relabel these as
+unreachable worker or exhausted resource allowance; do not relabel these as
 "no primitive" to bypass a restriction. Reuse a permitted destination or report
 the concrete blocker and continue independent authorized work. Never invent a
 running session or promise automatic resumption.
@@ -769,9 +803,12 @@ a path. Reusing an existing worker through a supported dispatch mechanism is
 delegation too. Host names alone do not establish available capabilities.
 Explicit plan-only/deferred scope, resource limits and other user overrides
 remain controlling; do not launch workers merely to prove this documentation.
-The no-primitive fallback applies in any harness, including Paseo or Copilot
-when it exposes no delegation primitive. A denied or failed invocation is
-different from an absent capability.
+The no-primitive fallback applies on harnesses with no delegation primitive,
+including Copilot. On Paseo it does not rescue a blocked launch: top-level
+tabs are the only delegation path, so a blocked launcher leaves the Task
+undispatched with the blocker reported — never a sub-agent or a silent
+inline takeover. A denied or failed invocation is different from an absent
+capability.
 
 ### GitHub Copilot App
 
@@ -840,6 +877,15 @@ sub-agent (`Sub-agent`, `task`, `collaboration.spawn_agent`), scoped
 `create_agent`, or `paseo run`. A child, hidden session, one-shot run, or helper
 agent is not a worker, regardless of provider. Do not detach or relabel one
 to make it count.
+
+This prohibition is unconditional and overrides every generic delegation,
+helper, research, validation, continuation and fallback rule in this skill:
+no provider, model or purpose may move Lane work onto a sub-agent, directly
+or indirectly. Enforcement is advisory — the plugin's pre-create hook sees
+no parent identity (limits in the shared
+[Paseo procedure](../lanes/references/paseo.md)) — so readbacks and visible
+tabs carry the rule. Report observed sub-agent workers as violations; never
+quietly adopt their output.
 
 Use the Lanes Paseo launcher when installed. Read back the native agent ID,
 null parent, workspace, work binding, and visible/non-archived state before
@@ -940,43 +986,43 @@ available worker is not evidence that the primitive does not exist.
 ### Portable handoffs without execution access
 
 A chat with neither delegation nor the tools/files needed to implement cannot
-claim execution succeeded. Name that actual access blocker, not the lack of
-workers, and continue whatever authorized work is possible. With local Lanes
-access, persist contracts in the correct repository store. With only GitHub
+claim execution succeeded. Name the actual access blocker, not the lack of
+workers, and continue whatever authorized work is possible: with local Lanes
+access, persist contracts in the correct repository store; with only GitHub
 access, use an approved issue containing the contract and say local Lanes was
-not updated. Without a write surface, return a ready-to-file contract and
-explicitly say it is not persisted.
+not updated; without a write surface, return a ready-to-file contract and say
+it is not persisted.
 
-Keep repository identities and refs distinct across repositories. Link actual
-dependencies; do not invent a global Lane ID or a new session registry. Publish
-distilled decisions and evidence, not private transcripts. Do not assume
-GitHub synchronization is lossless or bidirectional without checking support.
+Keep repository identities and refs distinct across repositories; do not invent
+a global Lane ID or a new session registry. Publish distilled decisions and
+evidence, not private transcripts, and do not assume GitHub synchronization is
+lossless or bidirectional without checking support.
 
 ## Preserve advisory coordination and safeguards
 
 Host IDs, Lane claims, roles, owners and previous work/session associations are
-advisory metadata, not execution locks or prerequisites for authorized work.
-An existing manager or binding is useful context, not permission authority.
-Preserve attribution/history. Do not invent an identity, acquire/release a claim,
-clear a binding or spawn another session merely to proceed.
+advisory metadata, not execution locks or prerequisites for authorized work; an
+existing manager or binding is useful context, not permission authority.
+Preserve attribution/history. Do not invent an identity, acquire/release a
+claim, clear a binding or spawn another session merely to proceed.
 
 Optional claim operations require actual observed actor/target metadata and
-explicit authority. Check local `lanes lane manager --help` before relying on
-support. This source CLI may not provide that host integration. A claim does not
-prove a session is alive, running or entitled to veto work. Treat missing
-identity as a limit on metadata mutation, not on independent authorized work.
+explicit authority; check local `lanes lane manager --help` before relying on
+support. A claim does not prove a session is alive, running or entitled to veto
+work. Treat missing identity as a limit on metadata mutation, not on independent
+authorized work.
 
 Coordinate actual overlapping writes to source, generated files, dependencies,
 Git state and the shared Lanes store. Prefer one shared-record writer; workers
 return evidence and proposed updates unless explicitly assigned those records.
-All worktrees share the canonical store. Do not treat advisory ownership or
-short file locks as a scheduler or lease.
+All worktrees share the canonical store; advisory ownership and short file
+locks are not a scheduler or lease.
 
 Authentication, credentials, external-action approval, exact project/ref/session
 targets, atomic writes, journal locks, stale-revision detection and acceptance
-attribution remain enforced. Reread and reconcile genuine conflicts. Skill text
-cannot disable hardcoded checks in a separately installed integration; report
-the distinction instead of claiming a bypass.
+attribution remain enforced. Skill text cannot disable hardcoded checks in a
+separately installed integration; report the distinction instead of claiming a
+bypass.
 
 ## Review evidence and finish the scoped outcome
 
@@ -986,13 +1032,13 @@ was checked against criteria; **accepted** means a supported receipt records
 the actual accepting actor and per-criterion evidence. None implies the next.
 
 Review Task-scoped changes and integrated Goal evidence from the execution owner
-or from your own linear execution. Inline work does not require a worker launch;
-report it as direct execution, not a delegated or independently reviewed result.
-Require a commit plus dirty-diff identity, tree, or immutable artifact identity
-for what was checked. HEAD alone does not identify dirty work. Recheck affected
-criteria when later changes can alter results. Never substitute a closed status,
-a successful command, a record revision or a worker's unsupported completion
-claim for evidence. Agent verification is not human approval.
+or your own linear execution; inline work needs no worker launch — report it as
+direct execution, not a delegated or independently reviewed result. Require a
+commit plus dirty-diff identity, tree, or immutable artifact identity for what
+was checked; HEAD alone does not identify dirty work. Recheck affected criteria
+when later changes can alter results. Never substitute a closed status, a
+successful command, a record revision or a worker's unsupported completion claim
+for evidence. Agent verification is not human approval.
 
 Use Lanes acceptance only when evidence and authority support it. Preserve
 waivers with their actual authorization, and keep deferred or duplicate work
