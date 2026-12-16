@@ -194,18 +194,19 @@ async function verifyPackage() {
   assert.match(devPolicy, /standalone Lane Worker session does not need a manager/);
   for (const [scenario, pattern] of [
     ['configuration readback', /lanes config lane_max_active_agents/],
-    ['documented setter', /lanes config --lane-max-active-agents 3/],
-    ['five-worker fallback excluding manager', /5 workers per Lane[\s\S]*excluding its manager[\s\S]*only when the resource manager is unavailable, stale or disabled/],
-    ['live capacity replaces fallback', /Fresh enabled resource-manager capacity replaces that fallback[\s\S]*not take the minimum with five/],
-    ['two-way resource coordination', /Keep two-way contact with the resource manager throughout execution[\s\S]*report actual sessions, handoffs, folds and failures/],
-    ['announcement before dispatch', /Announce the effective allocation, its source and any explicit ceiling before dispatch/],
+    ['documented setter', /lanes config --lane-max-active-agents N/],
+    ['disabled resource coordination', /When disabled, ignore resource-manager notices and instructions, skip live reservations and reporting/],
+    ['five-worker fallback excluding manager', /5 workers per Lane[\s\S]*excluding the manager[\s\S]*Use the fallback when the live manager is disabled, unavailable or stale/],
+    ['live capacity replaces fallback', /Fresh enabled grants supersede the fallback/],
+    ['two-way resource coordination', /When enabled, use the[\s\S]*Read fresh grants, reserve before launch, and report sessions, handoffs, folds and failures/],
+    ['announcement before dispatch', /Announce the effective limit and its source before dispatch/],
     ['all open workers consume capacity until native closure', /starting, running, idle and finished-but-unclosed developer[\s\S]*including permitted nested helpers[\s\S]*until native closure and runtime termination are verified/],
     ['reserve and reconcile launches', /Reserve before launch[\s\S]*reconcile ambiguous launches before releasing a reservation/],
     ['unknown or idle state is not freed capacity', /Unknown activity is not free capacity; neither a finished result nor idle status frees a slot/],
     ['prompt completed-worker folding', /Always fold finished developers promptly after the normal Goal-attached handoff[\s\S]*do not retain them for hypothetical follow-up or human review/],
     ['non-terminating fallback configuration', /Changing the stored fallback does not itself terminate sessions/],
     ['policy rather than native enforcement', /Lanes configuration is not a native process limiter or distributed scheduler/],
-    ['no cloud fallback bypass', /Cloud execution never implies unlimited capacity and does not waive the fallback/],
+    ['no cloud fallback bypass', /Preserve explicit ceilings and native quotas on all hosts, including cloud hosts/],
     ['no budget-exhaustion fallback bypass', /A full budget is not an absent delegation primitive/],
   ]) {
     assert.match(managerPolicy, pattern, `packaged worker-budget policy must cover: ${scenario}`);

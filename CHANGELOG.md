@@ -1,5 +1,14 @@
 # Lanes
 
+## 3.5.0
+
+- Turn off the resource manager per Paseo host. Disabling it stops monitoring,
+  pressure notices, and live worker reservations. Lane Managers ignore resource
+  manager instructions and use the configured worker limit.
+- Check whether the installed Paseo host has resource management enabled with
+  the new `resource-status` command.
+- Require native Paseo workspace tabs when dispatching Lane workers.
+
 ## 3.4.0
 
 - Lane Manager proactively offers curation at startup, completed-Goal batches, Lane closure, idle and nightly boundaries, with persistent offer decisions and duplicate suppression.
