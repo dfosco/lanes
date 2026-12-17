@@ -15,6 +15,8 @@ const names = ['lanes', 'lane-manager', 'lane-worker', 'lane-radar', 'lane-plugi
 const skills = Object.fromEntries(names.map((name) => [
   name, fs.readFileSync(path.resolve('.agents/skills', name, 'SKILL.md'), 'utf8'),
 ]));
+const modelRouting = fs.readFileSync(path.resolve('.agents/skills/lanes/references/model-routing.md'), 'utf8');
+const paseoGuide = fs.readFileSync(path.resolve('.agents/skills/lanes/references/paseo.md'), 'utf8');
 const compact = (text) => text.replace(/\s+/g, ' ');
 const roots = [];
 
@@ -168,7 +170,12 @@ describe('documented role decisions (not live model compliance)', () => {
     expect(preferences).toContain('Do not rewrite saved preferences');
     expect(preferences).toContain('Record requested and selected model/effort');
     expect(preferences).toContain('Reconcile an ambiguous result before retrying');
-    expect(decisions(skills['lane-manager'], 'Model selection cases')).toEqual([
+    expect(preferences).toContain('Before every worker creation, make a brief internal model-and-effort decision');
+    expect(preferences).toContain('The explicit user choice and durable saved policy take precedence');
+    expect(preferences).toContain('Record the selected model and one-line reason in the kickoff or handoff');
+    expect(preferences).toContain('Correct a reasoned-versus-effective mismatch in place where supported, or report it');
+    expect(preferences).toContain('model-routing.md#model-selection-cases');
+    expect(decisions(modelRouting, 'Model selection cases')).toEqual([
       ['Resume or reuse the current manager', 'Preserve its current model and effort; do not apply saved manager preferences', 'No new selection'],
       ['Spawn a new manager session', 'Use a specific user choice, else effective manager preferences', 'Set only at creation'],
       ['Spawn a dev worker', 'Use a specific worker/Lane choice, else effective dev preferences; prefer a lower tier only when supported evidence permits comparison', 'After capability discovery'],
@@ -179,6 +186,22 @@ describe('documented role decisions (not live model compliance)', () => {
       ['Launch result may have created a session', 'Read back host state and reconcile before another launch', 'No retry while ambiguous'],
       ['Native launch capability or credentials are missing or denied', 'Report the actual blocker; model fallback does not replace the capability', 'Stop affected dispatch'],
     ]);
+
+    const inPlace = compact(section(modelRouting, 'Manager: updating a running worker in place'));
+    expect(inPlace).toContain('wrong tier for its contract');
+    expect(inPlace).toContain('repeated failures need a stronger tier');
+    expect(inPlace).toContain('leave it alone');
+    expect(inPlace).toContain('Read back the effective model and effort');
+    expect(inPlace).toContain('Never stop, interrupt or relaunch a worker');
+    expect(inPlace).toContain('not the **Explicit continuation in a provider** procedure');
+
+    const paseoUpdate = compact(section(paseoGuide, 'Change a running worker\'s model or effort in place'));
+    expect(paseoUpdate).toContain('`paseo_update_agent`');
+    expect(paseoUpdate).toContain('`update_agent` accepts `{ agentId, settings: { model, thinkingOptionId } }`');
+    expect(paseoUpdate).toContain('`--thinking <id>` but no model flag');
+    expect(paseoUpdate).toContain('`@getpaseo/client` 0.11.2');
+    expect(paseoUpdate).toContain('Do not bypass this boundary by constructing a raw `DaemonClient`');
+    expect(compact(modelRouting)).toContain('`PaseoApi` and `PaseoAgentHandle` expose no per-agent runtime setting mutation');
 
     const capacity = compact(section(skills['lane-manager'], 'Read and announce the Lane worker budget'));
     expect(capacity).toContain('When disabled, ignore resource-manager notices and instructions, skip live reservations and reporting');

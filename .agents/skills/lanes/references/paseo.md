@@ -253,6 +253,38 @@ user-steerable. If native launch or readback fails, reconcile the observed
 state and report the blocker. Never substitute a child or retry an ambiguous
 launch blindly.
 
+## Change a running worker's model or effort in place
+
+Use a supported in-place change to correct a running worker's model or effort
+while preserving its current session and assignment. Read its current provider,
+model and effort first. Validate requested IDs with the current provider's model
+catalog or provider inspection, then apply the change between turns where
+possible. Read back the same agent's effective model and effort before reporting
+success. The existing session, context, Task binding, attribution and owner
+association remain in place; tell the worker what changed and why. Do not stop,
+interrupt or relaunch a worker just to change its model when an in-place control
+exists. Leave a model or effort directly chosen by the user in that worker's tab
+alone. If no supported in-place control exists, preserve the current setting
+and disclose the limitation.
+
+On this host, the Paseo agent tool `update_agent` accepts
+`{ agentId, settings: { model, thinkingOptionId } }`; its namespaced form is
+`paseo_update_agent` (listed here as `mcp__paseo__update_agent`). Validate IDs through `list_models({provider})` or provider
+inspection. Read back with `get_agent_status({agentId})` or `paseo inspect
+<agent-id>`. The public CLI `paseo agent update <id> --help` exposes
+`--thinking <id>` but no model flag, so it cannot perform a CLI model change.
+
+The checked-in plugin pins `@getpaseo/client` 0.11.2. Its `DaemonClient` type
+declares `setAgentModel` and `setAgentThinkingOption`, but `PaseoApi` and
+`PaseoAgentHandle` expose no per-agent runtime setting mutation. The handle's
+`patch` accepts only daemon-level `MutableDaemonConfigPatch`; it does not apply
+per-agent model or thinking changes. Do not bypass this boundary by constructing
+a raw `DaemonClient`; without a supported host tool, retain the current setting
+and disclose the limit. An in-place change continues the existing assignment and
+does not invoke **Explicit continuation in a provider**. If that separate
+continuation is otherwise required, retain its checkpoint, preservation and
+ambiguous-session safeguards; it is not a workaround for missing update support.
+
 Examples of provider/model/settings are illustrative: use values returned by
 live discovery. The provider-only query lists ready models and permission modes;
 provider/model queries include thinking/features. Add `--thinking <id>` to

@@ -30,6 +30,9 @@ describe("Lane manager launch ordering", () => {
     expect(send.mock.calls[0][0]).toContain("Review their evidence, resolve competing approaches with them, and direct agreed follow-up work");
     expect(send.mock.calls[0][0]).toContain("Do not create child agents");
     expect(send.mock.calls[0][0]).toContain("dispatching first");
+    expect(send.mock.calls[0][0]).toMatch(/dispatching first:.*compare the routed model and effort with a brief contract-based decision.*then launch promptly/s);
+    expect(send.mock.calls[0][0]).toContain("selected model and one-line reason, not the deliberation");
+    expect(send.mock.calls[0][0]).toContain("durable saved policy under the Lane Manager model-routing policy");
     expect(send.mock.calls[0][0]).toContain("prohibited unconditionally");
     expect(send.mock.calls[0][0]).toContain("leaves work undispatched");
   });

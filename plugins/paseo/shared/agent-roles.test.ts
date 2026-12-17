@@ -71,6 +71,11 @@ describe("built-in roles", () => {
     expect(byId["fast-implementation"].instructions).toBe("");
     expect(byId["lane-manager"].revision).toBe(2);
     expect(byId["lane-manager"].instructions).toContain("Dispatch first");
+    expect(byId["lane-manager"].instructions).toContain("compare the policy-routed worker model and effort with a brief contract-based choice");
+    expect(byId["lane-manager"].instructions).toMatch(/Dispatch first:.*compare the policy-routed worker model and effort.*then immediately delegate/s);
+    expect(byId["lane-manager"].instructions).toContain("selected model and one-line reason");
+    expect(byId["lane-manager"].instructions).toContain("durable saved policy under the Lane Manager model-routing policy");
+    expect(byId["lane-manager"].instructions).toContain("Do not report the deliberation");
     expect(byId["lane-manager"].instructions).toContain("Sub-agents are prohibited unconditionally");
     expect(byId["lane-manager"].skills).toEqual(["lane-manager"]);
     expect(byId["lane-dev"].skills).toEqual(["lane-worker"]);

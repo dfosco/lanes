@@ -105,6 +105,9 @@ describe("Paseo work mapping", () => {
     expect(managerPrompt).toContain("verified top-level workspace dev agents the user can steer directly");
     expect(managerPrompt).toContain("Review their evidence without taking over implementation");
     expect(managerPrompt).toContain("Dispatch first");
+    expect(managerPrompt).toMatch(/Dispatch first:.*compare the routed model and effort with a brief contract-based choice.*record the selected model and one-line reason.*then launch promptly/s);
+    expect(managerPrompt).toContain("Do not report the deliberation");
+    expect(managerPrompt).toContain("durable saved policy under the Lane Manager model-routing policy");
   });
 });
 

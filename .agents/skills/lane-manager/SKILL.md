@@ -525,6 +525,32 @@ Lane Manager's selected model and effort when it resumes or is reused; apply
 `lane_manager_*` only when a new manager session is spawned. A dev session likewise
 does not replace its own launch selection after starting.
 
+Before every worker creation, make a brief internal model-and-effort decision on
+top of the routing policy: assess the bounded contract, map it to policy tiers,
+select the intended model and effort, and compare that choice with the dry-run
+route. The explicit user choice and durable saved policy take precedence. Resolve
+differences only through an existing permitted path consistent with them;
+otherwise accept the routed choice and disclose the mismatch. This is part of
+the batched dispatch-minimum checks, not a new gate or reason to delay launch.
+Record the selected model and one-line reason in the kickoff or handoff; report
+the choice, not the deliberation. Record requested, launched and host-reported
+effective values separately. Correct a reasoned-versus-effective mismatch in
+place where supported, or report it. Never silently ignore it.
+
+### Change a running Paseo worker's model or effort in place
+
+For a wrong tier, repeated failures, a safe transition to mechanical work, or a
+policy-boundary correction, the Lane Manager may update the existing worker's
+model or effort where Paseo supports it. Validate the worker's provider and IDs,
+read back the effective setting before reporting, preserve its session/context/
+Task/attribution/owner association, and tell the worker what changed and why.
+Never stop, interrupt or relaunch only to change a setting when an in-place control exists; leave a
+user-set tab choice alone. If no supported control exists, keep the current
+setting and disclose the limit. See the [Paseo control and safeguards](../lanes/references/paseo.md#change-a-running-workers-model-or-effort-in-place).
+An in-place adjustment continues the assignment; it is separate from **Explicit
+continuation in a provider**, whose checkpoint and replacement safeguards still
+apply when that procedure is independently required.
+
 ### Explicit continuation in a provider
 
 An explicit user request for this Lane Manager to continue in `codex`, `claude`,
@@ -638,19 +664,7 @@ ambiguous result before retrying so an uncertain launch cannot create a
 duplicate. Missing or denied delegation capability, credentials, or execution
 authorization remains a real blocker; do not relabel it as a model fallback.
 
-## Model selection cases
-
-| Situation | Required action | Launch decision |
-|---|---|---|
-| Resume or reuse the current manager | Preserve its current model and effort; do not apply saved manager preferences | No new selection |
-| Spawn a new manager session | Use a specific user choice, else effective manager preferences | Set only at creation |
-| Spawn a dev worker | Use a specific worker/Lane choice, else effective dev preferences; prefer a lower tier only when supported evidence permits comparison | After capability discovery |
-| Preferred model is absent from the current catalog | Select a supported role-appropriate fallback or use a native default; disclose and preserve the saved preference | Continue if launch remains supported |
-| Model catalog or effort choices cannot be discovered, but launch exposes a native default | Omit the unsupported field, disclose the unavailable evidence and let the native default apply | Continue if launch remains supported |
-| Preferred effort is unsupported for the selected model | Select a supported effort or omit it for a native default; disclose and preserve the saved preference | Continue if launch remains supported |
-| Only one model is available or model tiers cannot be ranked | Use the available choice or native default; disclose that lower-tier comparison was unavailable | Do not block on ranking |
-| Launch result may have created a session | Read back host state and reconcile before another launch | No retry while ambiguous |
-| Native launch capability or credentials are missing or denied | Report the actual blocker; model fallback does not replace the capability | Stop affected dispatch |
+See [model selection cases and fallbacks](../lanes/references/model-routing.md#model-selection-cases) for the complete decision table.
 
 ## Resolve delivery policy before dispatch
 
