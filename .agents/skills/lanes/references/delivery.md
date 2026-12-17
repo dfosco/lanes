@@ -41,7 +41,7 @@ For normal completion, reassignment, or a noncritical resource fold:
    identities or substitute an unpersisted chat message for this handoff.
 3. Have the manager read and acknowledge the latest attached context, then
    immediately close the native worker and its owned process. Confirm closure
-   through native readback and report it to the resource manager. Keep capacity
+   through native readback and report it while resource management is enabled. Keep capacity
    occupied until closure is verified; failures remain visible and retryable.
 
 For a **critical resource condition, close immediately**. Do not wait for a
@@ -60,6 +60,8 @@ without a manager preserves the same Goal-attached context through the supported
 attachment interface and returns it to the user without fabricating a manager.
 
 ## Resource capacity and manager contact
+
+Check whether resource management is enabled before following any resource-manager instructions. In Paseo, run `node plugins/paseo/cli.js resource-status` from the installed plugin checkout on the target host. If disabled, ignore resource-manager notices and instructions, skip live reservations and reporting, and use the configured worker limit with explicit user ceilings and native quotas. Normal worker handoff and folding still apply.
 
 Maintain two-way contact with the live resource manager throughout the Lane:
 read fresh capacity before dispatch and at planning boundaries, reserve grants
@@ -135,6 +137,43 @@ also permits agent acceptance where configured. Neither mode overrides a named
 human gate. Manager analysis and agent Task acceptance do not imply human
 approval. Use a ready-for-review state only when the candidate is complete, the
 request is actionable, and the host supports it.
+
+### Lane Manager Goal completion and optional human review
+
+Use the shared [validation and acceptance gate](#validation-acceptance-and-user-review).
+When a Goal's implementation is complete, reconcile its changed artifact,
+required Tasks, checks, and unresolved issues. If no human review was requested
+or named by the contract, record a valid Goal acceptance receipt and close it
+with the `not-reviewed` label. Do not imply human approval. Unfinished or blocked
+Goals and Goals with current acceptance are not eligible for a new review
+request.
+
+When review is requested or required by an explicit gate, attaching a CR alone
+does not request it. Submit a pinned request naming the reviewer, exact
+candidate, covered scope, criteria, checks and results, requested response, and
+next owner. A user may coalesce selected Goals into a Lane CR; do not request
+another approval for obligations already covered. Review may also happen
+manually later. The review inbox contains actionable candidate-bound requests.
+If the candidate changes, refresh the request and affected checks. For stale CR
+content, show the immutable pinned text alongside current text, both content
+identities and read identities. Never record user approval before the user
+responds.
+
+Close a reviewed Goal only after the review decision and configured delivery
+endpoint are satisfied. Close an unreviewed Goal after its acceptance evidence
+and configured delivery endpoint are satisfied, preserving the `not-reviewed`
+label. A `changes_requested` decision leads to bounded rework for affected scope
+and a new candidate review. A `deferred` decision is an explicit user wait, not
+a reason to keep building indefinitely. Always fold finished developers
+promptly after their Goal-attached handoff; pending human review never keeps them
+open. A critical resource fold closes first and records available context
+afterward.
+
+A review request is not acceptance and does not change a Goal lifecycle status.
+
+Use a `ready-to-review` label only when the human CR request is complete and the
+local capability supports it. It is optional metadata, not acceptance, a generic
+blocked status, or a default endpoint for agent validation.
 
 ## Commit and PR boundaries
 

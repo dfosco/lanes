@@ -1,5 +1,34 @@
 # Lanes
 
+## 3.5.0
+
+- Turn off the resource manager per Paseo host. Disabling it stops monitoring,
+  pressure notices, and live worker reservations. Lane Managers ignore resource
+  manager instructions and use the configured worker limit.
+- Check whether the installed Paseo host has resource management enabled with
+  the new `resource-status` command.
+- Require native Paseo workspace tabs when dispatching Lane workers.
+
+## 3.4.0
+
+- Lane Manager proactively offers curation at startup, completed-Goal batches, Lane closure, idle and nightly boundaries, with persistent offer decisions and duplicate suppression.
+- Configure nightly or weekly review with `lanes curator schedule`, including local day/hour/time zone; support missed-window checks without claiming an autonomous scheduler exists.
+- Curator rewrites scoped project instructions in authorized full passes; maintain a separate instruction worklist and audit receipts tied to actual Git changes, evidence and validation.
+- Preserve user authority, distinguish opinions from policy, and keep portable skills within host size limits.
+
+## 3.3.1
+
+- First published Curator release: context-first knowledge, separate architecture discovery, user interviews, critique, weighted churn freshness and incremental GC.
+- Keep Lane Manager launch guidance below the host skill-size limit by moving detailed curation guidance into the shared reference. Add a regression check for the limit.
+- Supersede the unpublished 3.3.0 release candidate without moving its tag.
+
+## 3.3.0
+
+- Add Lane Curator for independent factual architecture discovery and contextual knowledge curation, including direct user interviews.
+- Add local revisioned knowledge journals, context-weighted recall, evidence-backed critique and revalidation, and non-destructive archival.
+- Compute freshness from temporal decay and normalized local/global gross Git churn; surface stale, expired, unknown and challenged opinions for review.
+- Strengthen intent and behavior guidance and expose independent incremental curation checkpoints.
+
 ## 3.2.0
 
 - Improve Paseo Lane worker routing, provider-quota handling, and provider-aware

@@ -18,9 +18,7 @@ metadata:
 
 # Lane Manager
 
-Turn an authorized request into a complete delivery flow, not just a backlog.
-Protect the user's attention, scope and maintenance budget. Challenge unnecessary
-work with evidence, but do not silently shrink the agreed outcome.
+Deliver the agreed outcome, not just a backlog. Protect attention and maintenance budget; challenge scope with evidence. Follow the [curation contract](../lanes/references/curation.md): offer curation at startup, acceptance, closure, idle and scheduled reviews.
 
 ## Paseo entry points
 
@@ -677,41 +675,25 @@ PR boundaries.
 
 ## Read and announce the Lane worker budget
 
-Keep two-way contact with the resource manager throughout execution. Read fresh
-capacity at each planning boundary and before dispatch; reserve granted capacity
-before launching; report actual sessions, handoffs, folds and failures. Observe
-updated pressure and allocations rather than treating the first reading as a
-permanent budget. Use
-the [Paseo channel](../lanes/references/paseo.md#resource-coordination-and-folding)
-there; discover supported equivalents on other harnesses.
+Before planning or dispatch, check whether resource management is enabled.
+In Paseo run `node plugins/paseo/cli.js resource-status` from the installed
+checkout on the target host. When disabled, ignore resource-manager notices
+and instructions, skip live reservations and reporting, and use the configured
+worker limit. Normal handoff and folding still apply.
 
-Read the canonical project's fallback as well:
+When enabled, keep two-way contact with the resource manager throughout
+execution. Use the [Paseo channel](../lanes/references/paseo.md#resource-coordination-and-folding)
+or the supported host equivalent. Read fresh capacity at each planning boundary
+and before dispatch; reserve granted capacity before launch; report actual
+sessions, handoffs, folds and failures. Observe updated pressure and allocations
+rather than treating the first reading as a permanent budget.
 
-```bash
-lanes config lane_max_active_agents
-lanes config --lane-max-active-agents 3
-```
-
-The stored positive-integer default is **5 workers per Lane**, excluding its
-manager. Apply it only when the resource manager is unavailable, stale or
-disabled. Fresh enabled resource-manager capacity replaces that fallback; do
-not take the minimum with five or enforce the stored value as an additional
-cap. Preserve explicit user ceilings and native quotas in either case. An
-explicit user instruction such as "at most two workers for this Lane" remains
-a ceiling even if the live manager could grant more. Record that authority in
-existing Lane context without mutating unrelated configuration.
-
-Announce the effective allocation, its source and any explicit ceiling before
-dispatch, and update the announcement when those facts change. A capacity grant
-is a maximum, not a target worker count or lifetime creation quota. Cloud
-execution never implies unlimited capacity and does not waive the fallback
-when live resource management is unavailable.
-
-| Situation | Effective capacity source | Other limits |
-|---|---|---|
-| Resource manager is enabled, available and fresh | Use its live grants; do not also cap at the stored value | Keep explicit user ceilings and native quotas |
-| Resource manager is unavailable, stale or disabled | Apply the configured fallback, default 5 workers per Lane | Keep explicit user ceilings and native quotas |
-| Current session is cloud-hosted | Use the same live-manager-or-fallback precedence | Keep explicit user ceilings and native quotas |
+Read the fallback with `lanes config lane_max_active_agents` and set it with
+`lanes config --lane-max-active-agents N`. Its default is **5 workers per Lane**,
+excluding the manager. Use the fallback when the live manager is disabled,
+unavailable or stale. Fresh enabled grants supersede the fallback. Preserve
+explicit ceilings and native quotas on all hosts, including cloud hosts.
+Announce the effective limit and its source before dispatch and when it changes.
 
 Count every actual starting, running, idle and finished-but-unclosed developer,
 including permitted nested helpers, until native closure and runtime termination
@@ -1064,37 +1046,4 @@ are recommendations, not new Lanes statuses or permission to reduce scope.
 
 ## Complete Goals and route optional human review
 
-Use the shared [validation and acceptance gate](../lanes/references/delivery.md#validation-acceptance-and-user-review).
-When a Goal's implementation is complete, reconcile its changed artifact,
-required Tasks, checks, and unresolved issues. If no human review was requested
-or named by the contract, record a valid Goal acceptance receipt and close it
-with the `not-reviewed` label. Do not imply human approval. Unfinished or blocked
-Goals and Goals with current acceptance are not eligible for a new review
-request.
-
-When review is requested or required by an explicit gate, attaching a CR alone
-does not request it. Submit a pinned request naming the reviewer, exact
-candidate, covered scope, criteria, checks and results, requested response, and
-next owner. A user may coalesce selected Goals into a Lane CR; do not request
-another approval for obligations already covered. Review may also happen
-manually later. The review inbox contains actionable candidate-bound requests.
-If the candidate changes, refresh the request and affected checks. For stale CR
-content, show the immutable pinned text alongside current text, both content
-identities and read identities. Never record user approval before the user
-responds.
-
-Close a reviewed Goal only after the review decision and configured delivery
-endpoint are satisfied. Close an unreviewed Goal after its acceptance evidence
-and configured delivery endpoint are satisfied, preserving the `not-reviewed`
-label. A `changes_requested` decision leads to bounded rework for affected scope
-and a new candidate review. A `deferred` decision is an explicit user wait, not
-a reason to keep building indefinitely. Always fold finished developers
-promptly after their Goal-attached handoff; pending human review never keeps them
-open. A critical resource fold closes first and records available context
-afterward.
-
-A review request is not acceptance and does not change a Goal lifecycle status.
-
-Use a `ready-to-review` label only when the human CR request is complete and the
-local capability supports it. It is optional metadata, not acceptance, a generic
-blocked status, or a default endpoint for agent validation.
+Follow the [Goal completion and optional human review procedure](../lanes/references/delivery.md#lane-manager-goal-completion-and-optional-human-review).

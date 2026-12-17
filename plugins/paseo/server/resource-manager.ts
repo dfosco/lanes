@@ -189,7 +189,7 @@ export function createResourceManager(dependencies: Dependencies) {
   }
 
   function schedule(delay = config.sampleIntervalSeconds * 1000) {
-    if (disposed) return;
+    if (disposed || (!config.enabled && delay !== 0)) return;
     if (timer) clearTimeout(timer);
     timer = setTimeout(() => { timer = undefined; void check(); }, delay);
     timer.unref?.();
@@ -206,11 +206,13 @@ export function createResourceManager(dependencies: Dependencies) {
       config = nextConfig;
       state.enabled = config.enabled;
       if (!config.enabled) {
-        tracker.reset(); notices.clear(); nextDiscoveryAt = 0;
-        state = { ...state, state: "disabled", pressure: "normal", reasons: [],
+        tracker.reset(); notices.clear(); capacityNotices.clear(); nextDiscoveryAt = 0;
+        latestTargets = []; directoryAt = 0; directoryComplete = false;
+        lastSampleStartedAt = null;
+        capacity.reset();
+        state = { ...state, state: "disabled", pressure: "normal", reasons: [], snapshot: null, lastNoticeAt: null,
           notifiedManagers: 0, deferredManagers: 0, lastError: null };
         lastLoggedError = null; errorSource = null;
-        updateCapacity();
         return;
       }
       const nextKey = pressureKey(config);
@@ -367,6 +369,11 @@ export function createResourceManager(dependencies: Dependencies) {
     async channel(raw: ResourceChannelInput) {
       const input = resourceChannelInput.parse(raw);
       await check();
+      if (!state.enabled) return {
+        available: false, pressure: "normal" as const, observedAt: null, expiresAt: null,
+        activeDevCount: 0, managerActiveDevCount: 0, additionalDevCapacity: 0,
+        managerReservedCount: 0, reservations: [], holdReason: "Resource manager is disabled.",
+      };
       const target = await controller.target(input.managerId);
       const native = await paseo!.agents.ref(input.managerId).refresh();
       if (disposed || !native || native.agent.archivedAt || native.agent.status === "closed" ||

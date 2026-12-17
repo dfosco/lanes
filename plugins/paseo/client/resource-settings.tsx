@@ -157,8 +157,8 @@ export function ResourceSettings({ theme, hostId }: { theme: Theme; hostId: stri
     <SettingsSection title="Resource manager">
       <SettingsCard>
         <View style={{ padding: 8, gap: 8 }}>
-        <SettingsSwitch label="Manage resource pressure" value={values.enabled} disabled={busy}
-          hint="Coordinate live capacity and fold developers under pressure. Critical folds close immediately; normal folds preserve context first. Applies to this host."
+        <SettingsSwitch label="Enable resource manager" value={values.enabled} disabled={busy}
+          hint="When off, this host skips resource monitoring, pressure notices and live reservations. Lane Managers use the configured worker limit."
           onValueChange={(enabled) => {
             setError(null);
             setDraft((current) => ({

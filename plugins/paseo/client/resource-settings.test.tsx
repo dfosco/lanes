@@ -119,7 +119,7 @@ describe("Resource settings", () => {
     expect(container.textContent).toContain("Invalid launch preferences");
     await click("Resources"); await render("host-1", true);
     expect(container.textContent).not.toContain("Invalid launch preferences");
-    expect(input("Manage resource pressure").checked).toBe(true);
+    expect(input("Enable resource manager").checked).toBe(true);
     expect(state.statusRpc).toHaveBeenCalledWith({});
   });
 
@@ -149,12 +149,12 @@ describe("Resource settings", () => {
   it("saves edited thresholds and disabled state against the original revision, preserving all untouched settings", async () => {
     await render();
     await edit("Memory warning (%)", "87");
-    await act(async () => { input("Manage resource pressure").click(); });
+    await act(async () => { input("Enable resource manager").click(); });
     await click("Save resource settings");
     expect(state.settingsSave).toHaveBeenCalledExactlyOnceWith({ ...resourceManagerSettings.parse({}), enabled: false, memoryWarningPercent: 87 }, "r1");
     expect(button("Save resource settings").disabled).toBe(true);
     expect(input("Memory warning (%)").value).toBe("87");
-    expect(input("Manage resource pressure").checked).toBe(false);
+    expect(input("Enable resource manager").checked).toBe(false);
   });
 
   it("rejects invalid threshold order, empty numbers, and out-of-range timing", async () => {

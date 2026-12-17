@@ -78,7 +78,13 @@ describe("daemon resource coordination", () => {
     const f = fixture(); await f.step(null, null);
     expect(await f.monitor.channel({ managerId: "manager", action: "status" })).toMatchObject({ available: true, additionalDevCapacity: 0 });
     f.config.enabled = false; await f.step();
-    expect(await f.monitor.channel({ managerId: "manager", action: "status" })).toMatchObject({ available: false, additionalDevCapacity: 0 });
+    f.discover.mockClear();
+    f.refresh.mockClear();
+    expect(await f.monitor.channel({ managerId: "unknown", action: "reserve", count: 1, requestId: "off" }))
+      .toMatchObject({ available: false, additionalDevCapacity: 0, reservations: [], holdReason: "Resource manager is disabled." });
+    expect(f.discover).not.toHaveBeenCalled();
+    expect(f.refresh).not.toHaveBeenCalled();
+    expect(f.monitor.status()).toMatchObject({ enabled: false, state: "disabled", snapshot: null });
   });
 
   it("permits immediate critical folding from a fresh critical measurement without waiting for advisory streaks", async () => {

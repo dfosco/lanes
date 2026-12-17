@@ -3,11 +3,13 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const skill = fs.readFileSync(path.resolve('.agents/skills/lane-manager/SKILL.md'), 'utf8');
-const rule = skill.split('## Complete Goals and route optional human review\n')[1]?.split('\n## ')[0] || '';
+const delivery = fs.readFileSync(path.resolve('.agents/skills/lanes/references/delivery.md'), 'utf8');
+const rule = delivery.split('### Lane Manager Goal completion and optional human review\n')[1]?.split(/\n#{2,3} /)[0] || '';
 const normalizedRule = rule.replace(/\s+/g, ' ');
 
 describe('Lane Manager Goal completion and optional human review contract', () => {
   it('allows verified Goals to close as not-reviewed while preserving explicit review gates', () => {
+    expect(skill).toContain('references/delivery.md#lane-manager-goal-completion-and-optional-human-review');
     expect(normalizedRule).toContain("Goal's implementation is complete");
     expect(normalizedRule).toContain('no human review was requested');
     expect(normalizedRule).toContain('valid Goal acceptance receipt');

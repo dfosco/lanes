@@ -11,7 +11,7 @@ const cliReference = fs.readFileSync(path.resolve('docs/cli-reference.md'), 'utf
 const readme = fs.readFileSync(path.resolve('README.md'), 'utf8');
 const agentGuidance = fs.readFileSync(path.resolve('AGENTS.md'), 'utf8');
 const workContracts = fs.readFileSync(path.resolve('docs/work-contracts.md'), 'utf8');
-const names = ['lanes', 'lane-manager', 'lane-worker', 'lane-radar', 'lane-plugin'];
+const names = ['lanes', 'lane-manager', 'lane-worker', 'lane-radar', 'lane-plugin', 'lane-curator'];
 const skills = Object.fromEntries(names.map((name) => [
   name, fs.readFileSync(path.resolve('.agents/skills', name, 'SKILL.md'), 'utf8'),
 ]));
@@ -101,6 +101,21 @@ afterEach(() => {
 });
 
 describe('documented role decisions (not live model compliance)', () => {
+  it('requires Manager cadence offers and evidence-backed instruction rewrites', () => {
+    const curator = compact(skills['lane-curator']);
+    const manager = compact(skills['lane-manager']);
+    const contract = compact(fs.readFileSync(path.resolve('.agents/skills/lanes/references/curation.md'), 'utf8'));
+    expect(manager).toContain('offer curation at startup, acceptance, closure, idle and scheduled reviews');
+    expect(curator).toContain('Make actual scoped file edits when evidence justifies them');
+    expect(curator).toContain('Ask before changing user-authored intent, approval gates, permissions');
+    expect(contract).toContain('lanes curator offer <point>');
+    expect(contract).toContain('Only configure a real supported scheduler after explicit consent');
+  });
+
+  it('keeps canonical launch skills within the host 64 KiB limit', () => {
+    for (const name of names) expect(Buffer.byteLength(skills[name], 'utf8'), name).toBeLessThanOrEqual(65536);
+  });
+
   it('packages consistent delivery gates with portable skill links', () => {
     const delivery = fs.readFileSync(path.resolve('.agents/skills/lanes/references/delivery.md'), 'utf8');
     for (const name of ['lanes', 'lane-manager', 'lane-worker']) {
@@ -166,15 +181,11 @@ describe('documented role decisions (not live model compliance)', () => {
     ]);
 
     const capacity = compact(section(skills['lane-manager'], 'Read and announce the Lane worker budget'));
-    expect(capacity).toContain('Fresh enabled resource-manager capacity replaces that fallback');
-    expect(capacity).toContain('do not take the minimum with five');
+    expect(capacity).toContain('When disabled, ignore resource-manager notices and instructions, skip live reservations and reporting');
+    expect(capacity).toContain('Use the fallback when the live manager is disabled, unavailable or stale');
+    expect(capacity).toContain('Fresh enabled grants supersede the fallback');
     expect(capacity).toContain('neither a finished result nor idle status frees a slot');
-    expect(capacity).toContain('Cloud execution never implies unlimited capacity');
-    expect(decisions(skills['lane-manager'], 'Read and announce the Lane worker budget')).toEqual([
-      ['Resource manager is enabled, available and fresh', 'Use its live grants; do not also cap at the stored value', 'Keep explicit user ceilings and native quotas'],
-      ['Resource manager is unavailable, stale or disabled', 'Apply the configured fallback, default 5 workers per Lane', 'Keep explicit user ceilings and native quotas'],
-      ['Current session is cloud-hosted', 'Use the same live-manager-or-fallback precedence', 'Keep explicit user ceilings and native quotas'],
-    ]);
+    expect(capacity).toContain('Preserve explicit ceilings and native quotas on all hosts, including cloud hosts');
   });
 
   it('requires native folding on every harness with Goal-attached context and a critical close-first exception', () => {
@@ -429,9 +440,10 @@ describe('documented role decisions (not live model compliance)', () => {
   it('routes host integration requests from the canonical Lanes skill', () => {
     const routing = compact(section(skills['lanes'], 'Choose the role and delivery mode'));
     expect(routing).toContain('[Lane Plugin](../lane-plugin/SKILL.md)');
+    expect(routing).toContain('[Lane Curator](../lane-curator/SKILL.md)');
     expect(routing).toContain('Paseo or Copilot installation, updates and verification');
     expect(routing).toContain('does not itself authorize or perform a live install');
-    expect(routing).toContain('`lanes`, `lane-manager`, `lane-worker`, `lane-radar` and `lane-plugin`');
+    expect(routing).toContain('`lanes`, `lane-manager`, `lane-worker`, `lane-radar`, `lane-curator` and `lane-plugin`');
     expect(fs.existsSync(path.resolve('.agents/skills/lanes/../lane-plugin/SKILL.md'))).toBe(true);
   });
 

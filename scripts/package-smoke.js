@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tempRoot = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'lanes-package-')));
-const canonicalSkills = ['lane-manager', 'lane-plugin', 'lane-radar', 'lane-worker', 'lanes'];
+const canonicalSkills = ['lane-curator', 'lane-manager', 'lane-plugin', 'lane-radar', 'lane-worker', 'lanes'];
 const skillsOnly = process.argv.includes('--skills-only');
 const isolatedEnv = {
   ...process.env, HOME: path.join(tempRoot, 'user'),
@@ -37,6 +37,7 @@ async function verifyPackage() {
   assert(paths.includes('.agents/skills/lane-manager/SKILL.md'), 'tarball is missing the Lane Manager skill');
   assert(paths.includes('.agents/skills/lane-worker/SKILL.md'), 'tarball is missing the Lane Worker skill');
   assert(paths.includes('.agents/skills/lane-worker/agents/openai.yaml'), 'tarball is missing Lane Worker agent metadata');
+  assert(paths.includes('.agents/skills/lane-curator/SKILL.md'), 'tarball is missing Lane Curator');
   assert(paths.includes('.agents/skills/lane-radar/SKILL.md'), 'tarball is missing the Lane Radar skill');
   assert(paths.includes('.agents/skills/lane-plugin/SKILL.md'), 'tarball is missing the Lane Plugin skill');
   assert(paths.includes('plugins/copilot/skills/lanes-copilot/SKILL.md'), 'tarball is missing canonical Copilot guidance');
@@ -108,7 +109,7 @@ async function verifyPackage() {
   assert.equal(packedPackage.exports['./skills'], undefined);
   const skillLibrary = (await import(pathToFileURL(path.join(extractedRoot, 'skillshop.manifest.mjs')).href)).default;
   assert.equal(skillLibrary.packageName, '@dfosco/lanes');
-  assert.deepEqual(Object.keys(skillLibrary.skills).sort(), ['skill:clips', 'skill:clips-dev', 'skill:lane-manager', 'skill:lane-plugin', 'skill:lane-radar', 'skill:lane-worker', 'skill:lanes', 'skill:loopz']);
+  assert.deepEqual(Object.keys(skillLibrary.skills).sort(), ['skill:clips', 'skill:clips-dev', 'skill:lane-curator', 'skill:lane-manager', 'skill:lane-plugin', 'skill:lane-radar', 'skill:lane-worker', 'skill:lanes', 'skill:loopz']);
   assert.equal(skillLibrary.skills['skill:clips'], skillLibrary.skills['skill:lanes']);
   assert.equal(skillLibrary.skills['skill:clips-dev'], skillLibrary.skills['skill:lane-worker']);
   assert.equal(skillLibrary.skills['skill:loopz'], skillLibrary.skills['skill:lane-worker'], 'legacy import must resolve to the canonical skill');
@@ -193,18 +194,19 @@ async function verifyPackage() {
   assert.match(devPolicy, /standalone Lane Worker session does not need a manager/);
   for (const [scenario, pattern] of [
     ['configuration readback', /lanes config lane_max_active_agents/],
-    ['documented setter', /lanes config --lane-max-active-agents 3/],
-    ['five-worker fallback excluding manager', /5 workers per Lane[\s\S]*excluding its manager[\s\S]*only when the resource manager is unavailable, stale or disabled/],
-    ['live capacity replaces fallback', /Fresh enabled resource-manager capacity replaces that fallback[\s\S]*not take the minimum with five/],
-    ['two-way resource coordination', /Keep two-way contact with the resource manager throughout execution[\s\S]*report actual sessions, handoffs, folds and failures/],
-    ['announcement before dispatch', /Announce the effective allocation, its source and any explicit ceiling before dispatch/],
+    ['documented setter', /lanes config --lane-max-active-agents N/],
+    ['disabled resource coordination', /When disabled, ignore resource-manager notices and instructions, skip live reservations and reporting/],
+    ['five-worker fallback excluding manager', /5 workers per Lane[\s\S]*excluding the manager[\s\S]*Use the fallback when the live manager is disabled, unavailable or stale/],
+    ['live capacity replaces fallback', /Fresh enabled grants supersede the fallback/],
+    ['two-way resource coordination', /When enabled, use the[\s\S]*Read fresh grants, reserve before launch, and report sessions, handoffs, folds and failures/],
+    ['announcement before dispatch', /Announce the effective limit and its source before dispatch/],
     ['all open workers consume capacity until native closure', /starting, running, idle and finished-but-unclosed developer[\s\S]*including permitted nested helpers[\s\S]*until native closure and runtime termination are verified/],
     ['reserve and reconcile launches', /Reserve before launch[\s\S]*reconcile ambiguous launches before releasing a reservation/],
     ['unknown or idle state is not freed capacity', /Unknown activity is not free capacity; neither a finished result nor idle status frees a slot/],
     ['prompt completed-worker folding', /Always fold finished developers promptly after the normal Goal-attached handoff[\s\S]*do not retain them for hypothetical follow-up or human review/],
     ['non-terminating fallback configuration', /Changing the stored fallback does not itself terminate sessions/],
     ['policy rather than native enforcement', /Lanes configuration is not a native process limiter or distributed scheduler/],
-    ['no cloud fallback bypass', /Cloud execution never implies unlimited capacity and does not waive the fallback/],
+    ['no cloud fallback bypass', /Preserve explicit ceilings and native quotas on all hosts, including cloud hosts/],
     ['no budget-exhaustion fallback bypass', /A full budget is not an absent delegation primitive/],
   ]) {
     assert.match(managerPolicy, pattern, `packaged worker-budget policy must cover: ${scenario}`);

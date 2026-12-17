@@ -531,6 +531,7 @@ components through the standard `@dfosco/lanes/skillshop` package manifest:
 | `skill:lane-manager` | Comprehensive planning, coordination and continued delivery. Delegates development through the current harness, with linear execution only when delegation is unavailable. |
 | `skill:lane-worker` | Autonomous staff-developer workflow. Plans, builds and verifies the requested outcome in its own session, without acting as Lane Manager. |
 | `skill:lanes` | Structured work records: Lanes, Goals, Tasks, components, criteria, results and acceptance. |
+| `skill:lane-curator` | Factual architecture discovery and contextual knowledge curation, interviews, critique and GC. |
 | `skill:lane-radar` | On-demand external intake, PR preparation and proposed routing. Does not delegate or continue delivery. |
 | `skill:lane-plugin` | Host-specific guidance for installing, updating, and verifying the Paseo plugin or local Copilot App canvas. |
 
@@ -550,6 +551,7 @@ dependencies, resolve or materialize them with:
 skillshop resolve @dfosco/lanes skill:lanes
 skillshop import @dfosco/lanes skill:lane-manager --to .agents/skills/lane-manager
 skillshop import @dfosco/lanes skill:lane-worker --to .agents/skills/lane-worker
+skillshop import @dfosco/lanes skill:lane-curator --to .agents/skills/lane-curator
 skillshop import @dfosco/lanes skill:lane-radar --to .agents/skills/lane-radar
 skillshop import @dfosco/lanes skill:lane-plugin --to .agents/skills/lane-plugin
 ```
@@ -583,7 +585,7 @@ regenerate with `skillshop build`; do not hand-edit the generated manifest.
 Source delivery does not refresh already installed skills or publish a release.
 
 Lanes uses Skillshop 2.1.0 during `lanes init` to install the canonical Lanes,
-Lane Manager, Lane Worker, Lane Radar and Lane Plugin skills in the selected project
+Lane Manager, Lane Worker, Lane Radar, Lane Curator and Lane Plugin skills in the selected project
 or user scope.
 Duplicate export targets are installed once under canonical names. Existing
 local modifications and maintained live sources are not overwritten. Managed
@@ -922,3 +924,11 @@ The workflow creates GitHub release notes from the exact matching section in
 ## License
 
 MIT
+
+## Curator and knowledge
+
+See [the curation contract](../.agents/skills/lanes/references/curation.md) for the exact record schema, freshness computation, commands, checkpoint semantics, and agent responsibilities. `lanes architecture discover [query]` reads components and tracked paths. `lanes curator plan [--all]` lists pending completed record revisions and source refresh. `lanes knowledge --help` lists local opinion journal operations. Curator is an agent skill, not an autonomous scheduler. No new behavior schema or Gherkin runtime is required.
+
+### Curation cadence and instruction maintenance
+
+Use `lanes curator due <point>` to inspect a trigger, `lanes curator offer <point>` to record an actual offer, `lanes curator respond --file <json>` to record the user's decision, `lanes curator offers` to inspect the journal, and `lanes curator policy` to read cadence settings. Points: `start`, `goal-accepted`, `lane-closed`, `idle`, `scheduled`. Defaults: batch of three Goals; 02:00 local nightly window. Set the project cadence with `lanes curator schedule nightly` or `lanes curator schedule weekly --day monday --hour 2 --time-zone Europe/Amsterdam`. Run `lanes curator schedule` to read it. This changes local cadence policy, not an external scheduler. Event triggers remain enabled. The independent `instructions` stream discovers project rules and historical work, and verifies a receipt against a committed Git range. An authorized full pass can rewrite those project rules; changing permission or approval policy requires separate explicit authorization. See the shared curation contract for exact receipt fields, opt-in and fallback behavior. No built-in scheduler or automatic model launch.

@@ -7,6 +7,7 @@
 | **lanes** | `.agents/skills/lanes/SKILL.md` | Goals, atomic task requests and records, system components, evidence, history, and optional GitHub collaboration. |
 | **lane-manager** | `.agents/skills/lane-manager/SKILL.md` | Plan and coordinate continued delivery, delegating development through the current harness. |
 | **lane-worker** | `.agents/skills/lane-worker/SKILL.md` | Plan, implement and verify a requested outcome as an autonomous staff developer in its own session. |
+| **lane-curator** | `.agents/skills/lane-curator/SKILL.md` | Independent factual architecture and contextual knowledge curation, interviews, and GC. |
 | **lane-radar** | `.agents/skills/lane-radar/SKILL.md` | On-demand external intake, PR preparation and proposed routing, without delegation or continued delivery. |
 | **lane-plugin** | `.agents/skills/lane-plugin/SKILL.md` | Install, update and verify the Paseo plugin or local Copilot App canvas using host-specific procedures. |
 
@@ -101,6 +102,8 @@ sub-agents even without user steering. When no delegation primitive exists, the
 manager implements and
 verifies authorized Tasks linearly in dependency/dispatch order. This fallback
 does not bypass denied authorization or missing tool/file access.
+
+Check whether resource management is enabled before following any resource-manager instructions. In Paseo, run `node plugins/paseo/cli.js resource-status` from the installed plugin checkout on the target host. If disabled, ignore resource-manager notices and instructions, skip live reservations and reporting, and use the configured worker limit with explicit user ceilings and native quotas. Normal worker handoff and folding still apply.
 
 Lane Manager keeps two-way contact with the resource manager: read fresh capacity
 at planning boundaries and before dispatch, reserve launches, and report observed
@@ -226,3 +229,7 @@ scheduler or task lease.
 GitHub collaboration is disabled by default. Preserve the current setting and
 enable it only when authorized. Use the normal source-control workflow for code
 and skill changes; local workflow records are excluded from those commits.
+
+## Contextual knowledge and architecture
+
+Follow the [curation contract](.agents/skills/lanes/references/curation.md). Architecture is factual; knowledge is contextual opinion, never policy. Before material planning or execution, discover relevant architecture and recall knowledge with the current situation and intent. Challenge even fresh opinions. Default to lightweight behavior scenarios for material observable changes. Preserve deviations and acceptance evidence. Offer incremental curation at the Manager checkpoints and a nightly opt-in. An accepted full pass includes actual evidence-backed project instruction rewrites; keep their audit separate and preserve explicit user authority. Do not fabricate results or claim a scheduler exists.

@@ -312,6 +312,8 @@ node plugins/paseo/cli.js resources --manager '<observed-manager-id>' \
   --action release --reservation '<unused-reservation-id>'
 ```
 
+Check whether resource management is enabled before following any resource-manager instructions. In Paseo, run `node plugins/paseo/cli.js resource-status` from the installed plugin checkout on the target host. If disabled, ignore resource-manager notices and instructions, skip live reservations and reporting, and use the configured worker limit with explicit user ceilings and native quotas. Normal worker handoff and folding still apply.
+
 Fresh enabled resource-manager capacity replaces `lane_max_active_agents`.
 Use its stored default of 5 only when the manager is unavailable, stale or
 disabled. Explicit user ceilings and native quotas still apply. Keep reporting

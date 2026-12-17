@@ -2,6 +2,7 @@
 const skills = Object.freeze({
   "skill:clips": new URL("./.agents/skills/lanes/", import.meta.url).href,
   "skill:clips-dev": new URL("./.agents/skills/lane-worker/", import.meta.url).href,
+  "skill:lane-curator": new URL("./.agents/skills/lane-curator/", import.meta.url).href,
   "skill:lane-manager": new URL("./.agents/skills/lane-manager/", import.meta.url).href,
   "skill:lane-plugin": new URL("./.agents/skills/lane-plugin/", import.meta.url).href,
   "skill:lane-radar": new URL("./.agents/skills/lane-radar/", import.meta.url).href,

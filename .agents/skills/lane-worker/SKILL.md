@@ -282,6 +282,9 @@ broader scope needs another worker, report the useful Task/write boundary to
 that manager; it creates any direct sibling via native `create_session` with
 coordination enabled. Keep your technical implementation in this session.
 
+When the host resource manager is disabled, ignore instructions and notices
+from it and follow the Lane Manager’s configured worker budget.
+
 A manager-assigned developer occupies one slot in its Lane's concurrent worker
 budget until its native session and owned process are closed. Honor the live
 resource-manager allocation and explicit user ceilings/native quotas. The stored
@@ -496,3 +499,7 @@ Send a final account of completed outcomes, relevant refs, verification, deliver
 state, and material exceptions. Return results to the actual Lane Manager when
 there is one. During execution, focus progress updates on consequential findings
 and decisions rather than asking the user to manage ordinary engineering work.
+
+## Historical learning
+
+Follow the [curation contract](../lanes/references/curation.md) before material implementation. Discover relevant architecture; recall opinions by current intent and conditions. Independently evaluate applicability, freshness and evidence. Record material challenges, counterexamples and observed deviations in the handoff or knowledge reactions. Use lightweight behavior scenarios for material observable changes. A standalone worker checks incremental curation at acceptance; a delegated worker returns evidence to its manager before folding.

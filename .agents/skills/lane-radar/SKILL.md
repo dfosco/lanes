@@ -305,3 +305,7 @@ supervision of the manager's delivery.
 | Registration says working with a saved runtime observation | Keep live_status unknown; inspect the host separately |
 | User approves an exact handoff draft and recipient | Revalidate source/target, send once if authorized, report delivery evidence |
 | Send times out | Reconcile possible delivery before retrying; do not claim acknowledgement |
+
+## Contextual knowledge
+
+Follow the [curation contract](../lanes/references/curation.md) for material intake and routing assessments when repository access is available. Discover facts structurally; recall opinions contextually. Challenge even fresh knowledge. No recalled opinion authorizes delivery or an external action.
