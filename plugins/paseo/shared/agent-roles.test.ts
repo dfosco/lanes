@@ -69,7 +69,7 @@ describe("built-in roles", () => {
     expect(byId["deep-reasoning"].instructions).toBe("");
     expect(byId["deep-reasoning"].skills).toEqual([]);
     expect(byId["fast-implementation"].instructions).toBe("");
-    expect(byId["lane-manager"].revision).toBe(2);
+    expect(byId["lane-manager"].revision).toBe(3);
     expect(byId["lane-manager"].instructions).toContain("Dispatch first");
     expect(byId["lane-manager"].instructions).toContain("compare the policy-routed worker model and effort with a brief contract-based choice");
     expect(byId["lane-manager"].instructions).toMatch(/Dispatch first:.*compare the policy-routed worker model and effort.*then immediately delegate/s);
