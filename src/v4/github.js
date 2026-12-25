@@ -184,6 +184,7 @@ export async function githubCommand(args, input = {}, api = request) {
       check(/^[a-f0-9]{40,64}$/.test(sha), 'Invalid PR head');
       const commit = base + '/commits/' + sha;
       pulls.push({ number: n, head: sha, state: pr.state, body: pr.body, merged: pr.merged,
+        reviews: await optional('reviews #' + n, () => pages(base + '/pulls/' + n + '/reviews')),
         checks: await optional('checks #' + n, () => pages(commit + '/check-runs', 'check_runs')),
         statuses: await optional('statuses #' + n, () => pages(commit + '/statuses')),
         artifacts: await optional('PR artifacts #' + n, () => load(n)) });
