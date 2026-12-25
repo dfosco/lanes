@@ -2,7 +2,7 @@
 
 ## 4.0.0
 
-- Install six user skills on global npm installation. Run `lanes skills install` to repair missing files.
+- Use Skillshop for all six global user skills and migrate unchanged beta.1 copies. Run `lanes skills install` to repair missing files.
 
 - Plan and break down work in both validation and delegated delivery modes.
 - Use GitHub issues, native hierarchy, versioned plans and reviewed change receipts.

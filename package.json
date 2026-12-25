@@ -74,5 +74,8 @@
       "skill:lane-audit",
       "skill:lane-radar"
     ]
+  },
+  "dependencies": {
+    "skillshop": "4.1.0"
   }
 }

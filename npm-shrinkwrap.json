@@ -9,8 +9,23 @@
       "version": "4.0.0",
       "hasInstallScript": true,
       "license": "MIT",
+      "dependencies": {
+        "skillshop": "4.1.0"
+      },
       "bin": {
         "lanes": "src/cli.js"
+      },
+      "engines": {
+        "node": ">=18"
+      }
+    },
+    "node_modules/skillshop": {
+      "version": "4.1.0",
+      "resolved": "https://registry.npmjs.org/skillshop/-/skillshop-4.1.0.tgz",
+      "integrity": "sha512-0QfyVD8eBvi1ORs1MAUuiEnyetm4h8lXJ/FoMFHHpM8wUd3yCXDu42DbdkhOOF21J15tBbJxmdxQM5gIWlFaEw==",
+      "bin": {
+        "sk": "src/cli.js",
+        "skillshop": "src/cli.js"
       },
       "engines": {
         "node": ">=18"

@@ -21,3 +21,9 @@ Keep an untouched copy of the old checkout and private stores. Check both projec
 ## Roll back
 
 Install `npm install -g @dfosco/lanes@3.5.2`, restore the matching skills from your backup and select the original private store. GitHub artifacts remain on GitHub. No reverse sync occurs. Keep v3 board clients and old automation on the matching version until replaced.
+
+## Skill ownership
+
+Global npm installs and `lanes skills install` use Skillshop 4.1.0. Both read `skillshop.userInstall` from the package and resolve each skill from its packaged manifest. Skillshop records ownership in `~/.agents/skills/.skillshop-lock`. Lanes adds file hashes there to detect local edits before an upgrade.
+
+On upgrade from beta.1, Lanes checks each old `.lanes-files.json` receipt before handing the skill to Skillshop. Edited files, extra files, symlinks or another owner cause the whole affected skill to be skipped. Back up any customizations and move the conflicting directory aside before retrying. Resolve foreign ownership with the owning package first.

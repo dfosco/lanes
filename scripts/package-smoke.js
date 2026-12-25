@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
+import {createHash} from 'node:crypto'
 import {mkdtempSync,mkdirSync,readFileSync,writeFileSync,rmSync,existsSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
@@ -7,14 +8,14 @@ import {pathToFileURL} from 'node:url'
 
 const temp=mkdtempSync(join(tmpdir(),'lanes-install-'))
 const cwd=join(temp,'app')
-const env={...process.env,HOME:temp,LANES_HOME:join(temp,'private'),CLIPS_HOME:join(temp,'clips')}
+const env={...process.env,HOME:temp,SKILLSHOP_HOME:join(temp,'skillshop'),LANES_HOME:join(temp,'private'),CLIPS_HOME:join(temp,'clips')}
 const run=(bin,args,input)=>execFileSync(bin,args,{cwd,env,encoding:'utf8',input:input?JSON.stringify(input):''})
 try {
   mkdirSync(cwd)
   const [pack]=JSON.parse(execFileSync('npm',['pack','--json','--silent','--pack-destination',temp]))
   const paths=pack.files.map(f=>f.path)
   assert.ok(!paths.some(x=>/^(plugins|src\/(commands|lib))\/|\.test\.js$/.test(x)))
-  const install=['install','--offline','--ignore-scripts=false','--no-audit','--no-fund',join(temp,pack.filename)]
+  const install=['install','--prefer-offline','--ignore-scripts=false','--no-audit','--no-fund',join(temp,pack.filename)]
   const skills=join(env.HOME,'.agents','skills')
   run('npm',[...install,'--prefix',temp])
   assert.ok(!existsSync(skills),'Local dependencies must not install user skills')
@@ -32,7 +33,34 @@ try {
     readFileSync(new URL('SKILL.md',manifest.skills['skill:'+name]),'utf8'),name)
   installGlobal()
   assert.equal(run(globalCli,['--version']).trim(),pack.version)
-  for(const key of Object.keys(manifest.skills)) verifySkill(key.slice('skill:'.length))
+  const lock=join(skills,'.skillshop-lock')
+  const readLock=()=>JSON.parse(readFileSync(lock,'utf8'))
+  const verifyManaged=()=>{
+    const state=readLock()
+    for(const key of Object.keys(manifest.skills)) {
+      const name=key.slice('skill:'.length)
+      verifySkill(name)
+      assert.deepEqual(state.skills[name].owner,{kind:'package',id:'@dfosco/lanes'},name)
+    }
+  }
+  verifyManaged()
+
+  // Simulate beta.1's per-skill receipt in a home without a Skillshop lock.
+  rmSync(skills,{recursive:true})
+  const legacy=join(skills,'lanes')
+  mkdirSync(legacy,{recursive:true})
+  const original=readFileSync(new URL('SKILL.md',manifest.skills['skill:lanes']))
+  writeFileSync(skillFile('lanes'),original)
+  writeFileSync(join(legacy,'.lanes-files.json'),JSON.stringify({
+    'SKILL.md':createHash('sha256').update(original).digest('hex')
+  }))
+  installGlobal()
+  verifyManaged()
+
+  const state=readLock()
+  const foreign={kind:'package',id:'@example/another-package'}
+  state.skills['lane-radar'].owner=foreign
+  writeFileSync(lock,JSON.stringify(state))
   const edited=skillFile('lane-manager')
   writeFileSync(edited,'local changes')
   rmSync(join(skills,'lane-audit'),{recursive:true})
@@ -43,6 +71,8 @@ try {
   run(globalCli,['skills','install'])
   verifySkill('lane-worker')
   assert.equal(readFileSync(edited,'utf8'),'local changes')
+  assert.deepEqual(readLock().skills['lane-radar'].owner,foreign)
+  verifySkill('lane-radar')
   const input={intent:'Cross-module delivery',goals:[{title:'Verify reads',tasks:['Read','Integrate'],acceptance:'Original body restored'}]}
   const preview=JSON.parse(run(cli,['plan','--json'],input))
   assert.equal(preview.dispatchAllowed,false)
@@ -60,5 +90,5 @@ try {
   assert.equal(run(cli,['plan'],input).trim(),preview.body)
   for(const path of [join(cwd,'.lanes'),join(cwd,'.clips'),env.LANES_HOME,env.CLIPS_HOME])
     assert.equal(readFileSync(join(path,'legacy'),'utf8'),'private')
-  console.log('Local isolation, global install, skill repair, edit preservation, planning, source discovery and legacy isolation passed')
+  console.log('Skillshop ownership, beta.1 migration, foreign ownership, local isolation, global install, repair, edit preservation, planning, source discovery and legacy isolation passed')
 } finally {rmSync(temp,{recursive:true,force:true})}

@@ -1,75 +1,80 @@
-import {createHash,randomUUID} from 'node:crypto'
+import {createHash} from 'node:crypto'
 import {homedir} from 'node:os'
-import {join,dirname} from 'node:path'
+import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {lstatSync,mkdirSync,readFileSync,readdirSync,renameSync,writeFileSync} from 'node:fs'
-import library from '../../skillshop.manifest.mjs'
+import {lstatSync,readFileSync,readdirSync} from 'node:fs'
+import {installUserSkill} from 'skillshop/user-install'
+import {skillName} from 'skillshop/specifier'
+import {assertRegularPath,readInstallationManifest,sameOwner,writeInstallationManifest} from 'skillshop/installation-state'
 
-const stat = path => lstatSync(path,{throwIfNoEntry:false})
-const digest = data => createHash('sha256').update(data).digest('hex')
+const library=fileURLToPath(new URL('../../',import.meta.url))
+const pkg=JSON.parse(readFileSync(join(library,'package.json'),'utf8'))
+const owner={kind:'package',id:pkg.name}
+const legacy='.lanes-files.json'
+const stat=path=>lstatSync(path,{throwIfNoEntry:false})
 
-function directory(path) {
-  const existing = stat(path)
-  if (!existing) mkdirSync(path)
-  else if (!existing.isDirectory()) throw Error('Refusing to follow a link or replace a file at '+path)
-  return path
-}
-
-function write(path,data) {
-  const temp=join(dirname(path),'.lanes-'+randomUUID())
-  writeFileSync(temp,data,{flag:'wx'})
-  renameSync(temp,path)
-}
-
-// Track only the bytes installed by this package. User files and links take precedence.
-function copySkill(source,target) {
-  const receipt=join(target,'.lanes-files.json')
-  const existing=stat(receipt)
-  if (existing && !existing.isFile()) throw Error('Unsafe installation receipt: '+receipt)
-  const hashes=existing ? JSON.parse(readFileSync(receipt,'utf8')) : {}
-  const kept=[]
-  function visit(src,dest,prefix='') {
-    for (const entry of readdirSync(src,{withFileTypes:true})) {
-      const file=join(dest,entry.name), key=prefix+entry.name
-      const old=stat(file)
-      if (entry.isDirectory()) {
-        if (old && !old.isDirectory()) kept.push(key)
-        else visit(join(src,entry.name),directory(file),key+'/')
-        continue
-      }
-      if (!entry.isFile()) throw Error('Unsupported skill source: '+key)
-      const data=readFileSync(join(src,entry.name)), hash=digest(data)
-      if (old) {
-        if (!old.isFile()) { kept.push(key); continue }
-        const current=digest(readFileSync(file))
-        if (current!==hash && hashes[key]!==current) { kept.push(key); continue }
-        if (current!==hash) write(file,data)
-      } else writeFileSync(file,data,{flag:'wx'})
-      hashes[key]=hash
-    }
+// Skillshop 4.1 replaces owned directories. Skip the entire skill if any
+// remaining file is custom, edited or linked. Missing files can be repaired.
+function fingerprints(dir,prefix='') {
+  const files=Object.create(null)
+  for(const entry of readdirSync(dir,{withFileTypes:true})) {
+    const path=join(dir,entry.name), key=prefix+entry.name
+    if(entry.isDirectory()) {
+      const nested=fingerprints(path,key+'/')
+      if(!nested || !Object.keys(nested).length) return null
+      Object.assign(files,nested)
+    } else if(entry.isFile()) {
+      files[key]=createHash('sha256').update(readFileSync(path)).digest('hex')
+    } else return null
   }
-  visit(source,target)
-  write(receipt,JSON.stringify(hashes,null,2)+'\n')
-  return kept
+  return files
 }
 
-export function installSkills(home=homedir()) {
-  const root=directory(join(directory(join(home,'.agents')),'skills'))
-  const installed=[], preserved=[]
-  for (const [id,url] of Object.entries(library.skills)) {
-    const name=id.slice('skill:'.length), target=join(root,name)
-    const old=stat(target)
-    if (old && !old.isDirectory()) { preserved.push(name); continue }
-    const kept=copySkill(fileURLToPath(url),directory(target))
-    if (kept.length) preserved.push(...kept.map(f=>name+'/'+f))
-    else installed.push(name)
+function canRefresh(root,name) {
+  const target=join(root,name)
+  const manifest=readInstallationManifest(root)
+  const entry=manifest.skills[name]
+  if(entry && !sameOwner(entry.owner,owner)) return false
+  const existing=stat(target)
+  if(!existing) return true
+  if(!existing.isDirectory()) return false
+  const files=fingerprints(target)
+  if(!files) return false
+  let baseline=entry?.files
+  if(!entry) {
+    // Migrate only intact beta.1 receipts. Never claim an unrelated directory.
+    if(!files[legacy] || !files['SKILL.md']) return false
+    try { baseline=JSON.parse(readFileSync(join(target,legacy),'utf8')) }
+    catch { return false }
+    delete files[legacy]
+  }
+  if(!baseline || Object.keys(files).some(key=>files[key]!==baseline[key])) return false
+  if(!entry) {
+    manifest.skills[name]={owner,files}
+    writeInstallationManifest(root,manifest)
+  }
+  return true
+}
+
+export async function installSkills(home=homedir()) {
+  const root=join(home,'.agents','skills')
+  assertRegularPath(root)
+  const installed=[],preserved=[]
+  for(const specifier of pkg.skillshop.userInstall) {
+    const name=skillName(specifier)
+    if(!canRefresh(root,name)) { preserved.push(name); continue }
+    const result=await installUserSkill({library,specifier,userSkillsDir:root})
+    const manifest=readInstallationManifest(root)
+    manifest.skills[name].files=fingerprints(result.sourceDir)
+    writeInstallationManifest(root,manifest)
+    installed.push(name)
   }
   return {root,installed,preserved}
 }
 
-export function skillsCommand(args) {
-  if (args.length!==1 || args[0]!=='install') throw Error('Use lanes skills install')
-  const report=installSkills()
-  if (report.preserved.length) console.warn('Preserved existing files. Review before replacing:',report.preserved.join(', '))
+export async function skillsCommand(args) {
+  if(args.length!==1 || args[0]!=='install') throw Error('Use lanes skills install')
+  const report=await installSkills()
+  if(report.preserved.length) console.warn('Preserved existing skills. Review before replacing:',report.preserved.join(', '))
   return report
 }
