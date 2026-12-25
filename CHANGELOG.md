@@ -1,5 +1,11 @@
 # Lanes
 
+## 3.5.2
+
+- Bind externally created GitHub issues to Lanes records after verifying the
+  repository, GitHub-assigned issue identity, unique canonical marker, and local
+  revision. Later sync updates the bound issue instead of creating a duplicate.
+
 ## 3.5.1
 
 - Add provider and effort routing for Lane Managers, with supported in-place updates and fallback behavior.
