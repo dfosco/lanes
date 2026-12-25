@@ -42,7 +42,9 @@ together with the caller's assignment before acting.
 Follow
 [provider quota awareness and failover](../lanes/references/provider-failover.md)
 when dispatching work through Paseo. Read fresh host-owned quota reports and
-evaluate only the five-hour window. The 95% dispatch threshold is the policy
+prefer a valid five-hour window. For Codex only, use one valid weekly window
+when no five-hour window is reported. Never mask malformed or ambiguous
+five-hour data with weekly usage. The 95% dispatch threshold is the policy
 default (`handoffThreshold`); the effective user `model_routing_policy` may set
 different `warningThresholds` and `handoffThreshold` values and overrides that
 default. At each warning or handoff boundary, refresh the saved policy and

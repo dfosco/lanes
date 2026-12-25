@@ -43,10 +43,12 @@ export async function readProviderUsage(paseo: Paseo): Promise<PaseoProviderUsag
 }
 
 export function quotaForRoute(report: Awaited<ReturnType<typeof readProviderUsage>>, providerId: string, modelId: string) {
+  if (!report || typeof report !== "object") return { reason: "Paseo usage report is malformed." };
   if ("reason" in report) return report;
   // Paseo publishes GLM Coding Plan usage separately from the OpenCode runtime.
   const source = providerId === "opencode" && modelId.startsWith("glm/") ? "glm" : providerId;
-  const matches = report.providers?.filter((item) => item.providerId === source);
+  const providers = Array.isArray(report.providers) ? report.providers : [];
+  const matches = providers.filter((item) => item?.providerId === source);
   const provider = matches?.length === 1 ? matches[0] : undefined;
   if (!provider || provider.status !== "available") return { reason: `Paseo has no unambiguous available usage report for ${source}.` };
   const fetchedAt = Date.parse(provider.fetchedAt ?? report.fetchedAt ?? "");
@@ -54,12 +56,19 @@ export function quotaForRoute(report: Awaited<ReturnType<typeof readProviderUsag
   if (!Number.isFinite(fetchedAt) || age < -60_000 || age > MAX_USAGE_AGE_MS) {
     return { reason: `Paseo usage report for ${source} is missing or older than three minutes. Refresh Paseo usage before retrying.` };
   }
-  const windows = provider.windows?.filter((window) => window.id === "five_hour");
-  const usedPct = windows?.length === 1 ? windows[0].usedPct : undefined;
+  const reportedWindows = Array.isArray(provider.windows) ? provider.windows : [];
+  const fiveHourWindows = reportedWindows.filter((window) => window?.id === "five_hour");
+  const weeklyWindows = reportedWindows.filter((window) => window?.id === "weekly");
+  // Codex can expose a weekly-only plan. A reported five-hour window remains
+  // authoritative, including when malformed or ambiguous; never mask it with weekly data.
+  const windowId = fiveHourWindows.length > 0 ? "five_hour" : source === "codex" ? "weekly" : "five_hour";
+  const windows = windowId === "five_hour" ? fiveHourWindows : weeklyWindows;
+  const windowLabel = windowId === "five_hour" ? "five-hour" : "weekly";
+  const usedPct = windows.length === 1 ? windows[0].usedPct : undefined;
   if (typeof usedPct !== "number" || !Number.isFinite(usedPct) || usedPct < 0 || usedPct > 100) {
-    return { reason: `Paseo usage report for ${source} has no unambiguous valid five-hour quota window.` };
+    return { reason: `Paseo usage report for ${source} has no unambiguous valid ${windowLabel} quota window.` };
   }
-  return { usedPct, source };
+  return { usedPct, source, windowLabel };
 }
 
 export type ResolveDeps = {
@@ -140,7 +149,7 @@ export async function resolveRoleLaunch(deps: ResolveDeps): Promise<RoleResoluti
     const providerQuota = quotaForRoute(usage ??= await readProviderUsage(deps.paseo), providerId, modelId);
     if ("reason" in providerQuota) { skip("quota_unknown", providerQuota.reason); continue; }
     if (providerQuota.usedPct >= deps.handoffThreshold) {
-      skip("quota_handoff", `${providerQuota.source} five-hour usage is ${providerQuota.usedPct}%, at or above the ${deps.handoffThreshold}% handoff threshold.`);
+      skip("quota_handoff", `${providerQuota.source} ${providerQuota.windowLabel} usage is ${providerQuota.usedPct}%, at or above the ${deps.handoffThreshold}% handoff threshold.`);
       continue;
     }
     const model = entry.models?.find((item) => item.id === modelId && item.isSelectable !== false);
@@ -159,7 +168,7 @@ export async function resolveRoleLaunch(deps: ResolveDeps): Promise<RoleResoluti
     }
     const warnings = (deps.warningThresholds ?? []).filter((threshold) => providerQuota.usedPct >= threshold);
     const warning = warnings.length
-      ? ` Five-hour usage is ${providerQuota.usedPct}%, crossing warning threshold${warnings.length === 1 ? "" : "s"} ${warnings.map((threshold) => `${threshold}%`).join(", ")}.`
+      ? ` ${providerQuota.windowLabel === "five-hour" ? "Five-hour" : "Weekly"} usage is ${providerQuota.usedPct}%, crossing warning threshold${warnings.length === 1 ? "" : "s"} ${warnings.map((threshold) => `${threshold}%`).join(", ")}.`
       : "";
     attempts.push({ index, agent: route.agent, code: "selected", message: `First eligible entry in the Routing order.${warning}` });
     return finish("routing", config, index, attempts);

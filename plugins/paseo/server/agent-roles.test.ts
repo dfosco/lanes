@@ -17,6 +17,8 @@ function fakePaseo(options: {
   ready?: string[];
   models?: Record<string, string[]>;
   usage?: Record<string, number | (number | null | undefined)[]> | null;
+  providerStatus?: Record<string, string>;
+  windowRows?: Record<string, Array<{ id: string; usedPct?: unknown }>>;
   fetchedAt?: string;
 } = {}) {
   const ready = options.ready ?? ["claude", "codex"];
@@ -39,8 +41,8 @@ function fakePaseo(options: {
         fetchedAt: options.fetchedAt ?? new Date().toISOString(),
         providers: options.usage === null ? [] : Object.entries(options.usage
           ?? Object.fromEntries(Object.keys(models).map((providerId) => [providerId, 10]))).map(([providerId, usage]) => ({
-          providerId, status: "available", fetchedAt: options.fetchedAt ?? new Date().toISOString(),
-          windows: [usage].flat().flatMap((usedPct, index) =>
+          providerId, status: options.providerStatus?.[providerId] ?? "available", fetchedAt: options.fetchedAt ?? new Date().toISOString(),
+          windows: options.windowRows?.[providerId] ?? [usage].flat().flatMap((usedPct, index) =>
             usedPct === undefined ? [] : [{ id: index === 0 ? "five_hour" : "weekly", usedPct }]),
         })),
       })),
@@ -98,10 +100,103 @@ describe("ordered route resolution", () => {
     expect(result.attempts[0].message).not.toContain("warning");
   });
 
+  it("uses a fresh weekly-only Codex window for routing and labels its warning", async () => {
+    const result = await resolve(fakePaseo({ usage: { claude: 96, codex: [undefined, 82] } }), [role()], {
+      warningThresholds: [80, 90],
+    });
+    expect(result.selectedIndex).toBe(1);
+    expect(result.attempts).toMatchObject([
+      { code: "quota_handoff", message: expect.stringContaining("claude five-hour usage is 96%") },
+      { code: "selected", message: expect.stringContaining("Weekly usage is 82%, crossing warning threshold 80%.") },
+    ]);
+  });
+
+  it("applies the handoff threshold to a weekly-only Codex window", async () => {
+    configure.mockClear();
+    const result = await resolve(fakePaseo({ usage: { claude: 96, codex: [undefined, 95] } }), [role()]).catch((error) => error);
+    expect(result).toBeInstanceOf(AgentRoleResolutionError);
+    expect(result.attempts).toMatchObject([
+      { code: "quota_handoff", message: expect.stringContaining("claude five-hour usage is 96%") },
+      { code: "quota_handoff", message: expect.stringContaining("codex weekly usage is 95%") },
+    ]);
+    expect(configure).not.toHaveBeenCalled();
+  });
+
+  it("keeps five-hour Codex usage preferred over weekly usage", async () => {
+    const result = await resolve(fakePaseo({ usage: { claude: 96, codex: [12, 99] } }), [role()], {
+      warningThresholds: [80],
+    });
+    expect(result.selectedIndex).toBe(1);
+    expect(result.attempts[1].message).not.toContain("Weekly");
+    expect(result.attempts[1].message).not.toContain("warning");
+  });
+
   it.each([undefined, null])("does not substitute weekly usage for missing or invalid five-hour data (%s)", async (fiveHour) => {
     const result = await resolve(fakePaseo({ usage: { claude: [fiveHour, 22], codex: 12 } }), [role()]);
     expect(result.selectedIndex).toBe(1);
     expect(result.attempts[0]).toMatchObject({ code: "quota_unknown", message: expect.stringContaining("five-hour") });
+  });
+
+  it("does not let weekly Codex data mask an invalid five-hour window", async () => {
+    const result = await resolve(fakePaseo({ usage: { claude: 96, codex: [null, 12] } }), [role()]).catch((error) => error);
+    expect(result).toBeInstanceOf(AgentRoleResolutionError);
+    expect(result.attempts).toMatchObject([
+      { code: "quota_handoff" },
+      { code: "quota_unknown", message: expect.stringContaining("five-hour") },
+    ]);
+  });
+
+  it.each([
+    ["missing weekly usage", []],
+    ["duplicate weekly windows", [{ id: "weekly", usedPct: 12 }, { id: "weekly", usedPct: 13 }]],
+    ["malformed weekly usage", [{ id: "weekly", usedPct: "12" }]],
+  ])("rejects %s when Codex has no five-hour window", async (_name, windows) => {
+    const result = await resolve(fakePaseo({
+      usage: { claude: 96, codex: [] }, windowRows: { codex: windows as any },
+    }), [role()]).catch((error) => error);
+    expect(result).toBeInstanceOf(AgentRoleResolutionError);
+    expect(result.attempts[1]).toMatchObject({ code: "quota_unknown", message: expect.stringContaining("weekly") });
+  });
+
+  it("rejects ambiguous five-hour Codex data even when a valid weekly window is also reported", async () => {
+    const result = await resolve(fakePaseo({
+      usage: { claude: 96, codex: [] },
+      windowRows: { codex: [{ id: "five_hour", usedPct: 12 }, { id: "five_hour", usedPct: 13 }, { id: "weekly", usedPct: 10 }] },
+    }), [role()]).catch((error) => error);
+    expect(result).toBeInstanceOf(AgentRoleResolutionError);
+    expect(result.attempts[1]).toMatchObject({ code: "quota_unknown", message: expect.stringContaining("five-hour") });
+  });
+
+  it("rejects weekly Codex usage from a failed provider report", async () => {
+    const paseo = fakePaseo({
+      usage: { claude: 96, codex: [] },
+      windowRows: { codex: [{ id: "weekly", usedPct: 12 }] },
+      providerStatus: { codex: "failed" },
+    });
+    const result = await resolve(paseo, [role()]).catch((error) => error);
+    expect(result).toBeInstanceOf(AgentRoleResolutionError);
+    expect(result.attempts[1]).toMatchObject({ code: "quota_unknown", message: expect.stringContaining("unambiguous available usage report") });
+  });
+
+  it("rejects stale weekly Codex usage", async () => {
+    const stale = new Date(Date.now() - 4 * 60_000).toISOString();
+    const result = await resolve(fakePaseo({ usage: { claude: 96, codex: [undefined, 12] }, fetchedAt: stale }), [role()]).catch((error) => error);
+    expect(result).toBeInstanceOf(AgentRoleResolutionError);
+    expect(result.attempts[1]).toMatchObject({ code: "quota_unknown", message: expect.stringContaining("older than three minutes") });
+  });
+
+  it("treats a malformed Codex window collection as unknown", async () => {
+    const paseo = fakePaseo({ usage: { claude: 96, codex: [] } });
+    paseo.providers.listUsage = vi.fn(async () => ({
+      fetchedAt: new Date().toISOString(),
+      providers: [
+        { providerId: "claude", status: "available", windows: [{ id: "five_hour", usedPct: 96 }] },
+        { providerId: "codex", status: "available", windows: { id: "weekly", usedPct: 12 } },
+      ],
+    }));
+    const result = await resolve(paseo, [role()]).catch((error) => error);
+    expect(result).toBeInstanceOf(AgentRoleResolutionError);
+    expect(result.attempts[1]).toMatchObject({ code: "quota_unknown", message: expect.stringContaining("weekly") });
   });
 
   it("skips an unavailable provider and selects the next eligible route", async () => {
