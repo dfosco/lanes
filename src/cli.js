@@ -28,6 +28,11 @@ import { getConfigPath } from './lib/config.js';
 import { getSystemClipsDir } from './lib/registry.js';
 
 const [,, command, ...args] = process.argv;
+if (command === 'v4') {
+  try { await (await import('./v4/cli.js')).run(args) }
+  catch (error) { console.error(error.message); process.exitCode = 1 }
+  process.exit()
+}
 
 if (command === 'dev' || command === 'prod') {
   try { switchInstallation(command, args); }
