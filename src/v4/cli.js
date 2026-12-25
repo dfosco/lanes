@@ -24,6 +24,6 @@ export async function run(args) {
   } else if (!process.stdin.isTTY) raw = readFileSync(0,'utf8')
   const result = await commands[name](rest.filter(x=>x!=='--json'),raw.trim()?JSON.parse(raw):undefined)
   const markdown = result?.draft?.body ?? result?.body ?? result?.markdown
-  console.log(!rest.includes('--json') && typeof markdown==='string' ? markdown : JSON.stringify(result,null,2))
+  console.log(!rest.includes('--json') && !rest.includes('--apply') && typeof markdown==='string' ? markdown : JSON.stringify(result,null,2))
   if (result?.consistent===false || result?.report?.consistent===false) process.exitCode=1
 }

@@ -36,7 +36,7 @@ The host provides these functions. They may return promises.
 
 | Function | Contract |
 |---|---|
-| `readPlan(url)` | Confirm repository, authorized scope and exact current artifact against the expected plan. Return true only on match. |
+| `readPlan(url, expected)` | Confirm repository, authorized scope and exact current artifact against the expected plan. Return true only on match. |
 | `capacity()` | Return the total available stream ceiling, counting current owners. |
 | `spawn(task)` | Send a bounded natural-language assignment including plan, relevant constraints, collaborators, check and any correction. Return a unique handle or false for a confirmed refusal. Throw on uncertain launch. |
 | `wait(handles)` | Consume one queued native event. The map keys are task IDs. Keep pending notifications until consumed. |

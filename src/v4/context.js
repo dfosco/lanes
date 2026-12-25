@@ -71,6 +71,8 @@ function inspect(file, lines) {
   return { nodes, edges };
 }
 
+const extensions = ['', '.js', '.ts', '.tsx', '.jsx', '/index.js', '/index.ts'];
+
 function readIndex(root, keepSource) {
   const entries = new Map(),
     skipped = [];
@@ -101,7 +103,7 @@ function readIndex(root, keepSource) {
       const base = path.posix.join(path.posix.dirname(file), edge.spec);
       const target =
         edge.spec.startsWith('.') &&
-        ['', '.js', '.ts', '.tsx', '.jsx', '/index.js', '/index.ts']
+        extensions
           .map((ext) => base + ext)
           .find((candidate) => entries.has(candidate));
       if (target) {
@@ -206,7 +208,7 @@ export async function contextCommand(args, input = {}) {
           item.edges.some(
             (e) =>
               diff.has(e.target) ||
-              (e.spec?.startsWith('.') && diff.has(path.posix.join(path.posix.dirname(file), e.spec))),
+              (e.spec?.startsWith('.') && extensions.some(ext => diff.has(path.posix.join(path.posix.dirname(file), e.spec) + ext))),
           ) ||
           (item.lesson && [...diff.keys()].some((p) => claim.includes(p))) ||
           receipts.some((r) => claim.includes(r.html_url) || r.body.includes(file)));

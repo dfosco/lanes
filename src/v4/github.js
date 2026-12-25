@@ -169,6 +169,7 @@ export async function githubCommand(args, input = {}, api = request) {
       return items;
     };
     const item = await readIssue(issue);
+    if (input.scope === 'plan') return {issue:item, children:await pages(path(issue) + '/sub_issues'), artifacts:await load(issue)};
     const timeline = await optional('timeline', () => pages(path(issue) + '/timeline'));
     const prs = new Set((input?.prs ?? []).map(id));
     if (item.pull_request) prs.add(issue);
@@ -215,6 +216,11 @@ export async function githubCommand(args, input = {}, api = request) {
 
   const origin = await readIssue(issue);
   if (pr) check(!origin.pull_request && (await readIssue(pr)).pull_request, 'Expected issue and delivering PR');
+  if (pr && input.candidate) {
+    const current = await api(base + '/pulls/' + pr)
+    check(current.head?.sha === input.candidate || (current.merged && current.merge_commit_sha === input.candidate),
+      'PR candidate differs from the verified commit')
+  }
   const find = async n => {
     const matches = (await pages(artifacts(n))).filter(a =>
       (type === 'plan' && a.type === 'plan') || a.name === name);
@@ -243,7 +249,12 @@ export async function githubCommand(args, input = {}, api = request) {
     }
     if (type === 'plan') check(!origin.body?.includes(web + '/issues/' + n + '/artifacts/'),
       'Referenced plan missing. Reconcile before creating another.');
-    return mutate(artifacts(n), 'POST', desired, verify);
+    try { return await mutate(artifacts(n), 'POST', desired, verify); }
+    catch (error) {
+      // Only a definitive rejection of creation allows a fallback.
+      if ([403,404,405,422].includes(error.status)) error.rejectedCreate = true;
+      throw error;
+    }
   }
   let destination = host;
   let artifact;
@@ -252,7 +263,7 @@ export async function githubCommand(args, input = {}, api = request) {
   try {
     artifact = await save(destination);
   } catch (e) {
-    if (!pr || edit || destination !== pr || ![403,404,405,422].includes(e.status)) throw e;
+    if (!pr || edit || destination !== pr || !e.rejectedCreate) throw e;
     destination = issue;
     artifact = await save(issue);
   }

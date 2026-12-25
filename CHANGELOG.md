@@ -1,5 +1,12 @@
 # Lanes
 
+## 4.0.0
+
+- Plan and break down work in both validation and delegated delivery modes.
+- Use GitHub issues, native hierarchy, versioned plans and reviewed change receipts.
+- Query source annotations and contextual lessons directly from a checkout.
+- Breaking change. The local tracker, Clips alias, plugin boards and provider-specific orchestration are retired. Existing private records remain untouched. See docs/v4-upgrade.md before switching.
+
 ## 3.5.2
 
 - Bind externally created GitHub issues to Lanes records after verifying the

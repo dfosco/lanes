@@ -105,3 +105,17 @@ test('read back native hierarchy and failed checks on resume', async () => {
   assert.equal(context.pulls[0].checks[0].conclusion,'failure');
   assert.match(context.gaps.join(" "),/No plan/);
 });
+test('a PR read failure or wrong candidate never creates an issue receipt', async () => {
+  const f = fixture()
+  await assert.rejects(f.publish({...receipt,candidate:'b'.repeat(40)}), /candidate differs/)
+  assert.equal(f.writes.length,0)
+  const api=async path=>{
+    if(path.endsWith('/issues/1')) return {number:1,html_url:url+'/issues/1'}
+    if(path.endsWith('/issues/2')) return {number:2,html_url:url+'/pull/2',pull_request:{}}
+    if(path.includes('/issues/1/artifacts?')) return []
+    if(path.includes('/issues/2/artifacts?')) return [{name:'CR - delivery',number:1}]
+    if(path.endsWith('/issues/2/artifacts/1')) throw Object.assign(Error('Missing receipt access'),{status:403})
+    assert.fail('Unexpected write '+path)
+  }
+  await assert.rejects(githubCommand(['publish',repo,'1','--apply'],receipt,api),/Missing receipt access/)
+})

@@ -3,7 +3,7 @@ name: release
 description: Prepare and publish a versioned @dfosco/lanes release through the repository's GitHub Actions OIDC workflow.
 metadata:
   author: Daniel Fosco
-  version: "2026.11.01"
+  version: "2026.12.25"
 ---
 
 # Release Skill
@@ -24,7 +24,7 @@ metadata:
    ```
 
    Run only one. The command runs root tests and updates `package.json`, `npm-shrinkwrap.json`, and `src/version.js`. It does not create a commit or tag, push, or publish.
-3. Review the version diff and `CHANGELOG.md`. Make any requested release-note edits, then run `npm run test:all`, Paseo typecheck/tests, and the relevant package checks. Commit the reviewed version change through the normal repository workflow.
+3. Review the version diff and `CHANGELOG.md`. Make any requested release-note edits, then run `npm run test:all`, `npm run release:check`, and the relevant package checks. Commit the reviewed version change through the normal repository workflow.
 4. Create the exact `vMAJOR.MINOR.PATCH` tag on the reviewed commit and push the commit and tag through the normal repository workflow. The tag must point to a commit on `main` and match the package version.
 5. A tag push starts `.github/workflows/publish.yml`. To retry an existing release, explicitly dispatch `publish.yml` with `tag=vMAJOR.MINOR.PATCH`:
 
@@ -32,7 +32,7 @@ metadata:
    gh workflow run publish.yml -f tag=v3.0.0
    ```
 
-   The workflow checks out the selected tag, rejects prerelease or mismatched tags, runs root tests and package smoke checks, then installs and checks the Paseo plugin. It publishes the single root package with npm trusted publishing and provenance using GitHub OIDC. The workflow has no npm token.
+   The workflow checks out the selected tag, rejects prerelease or mismatched tags, runs root tests and package smoke checks and checks release behavior. It publishes the single root package with npm trusted publishing and provenance using GitHub OIDC. The workflow has no npm token.
 6. The publish script handles registry propagation and retries. It uses fresh registry lookups and waits up to ten minutes for the version metadata, provenance, and downloadable tarball to appear. A published version must match the package identity and packed tarball integrity; the downloaded tarball bytes must also hash to that integrity. If matching version metadata exists while provenance or the tarball is still propagating, wait without publishing the version again. Fail immediately on an identity or integrity mismatch. After publication is verified, the workflow creates GitHub release notes from the exact matching version section in `CHANGELOG.md` if they do not already exist.
 7. Report the tag, workflow run, npm version, and GitHub release. A successful workflow is the publication evidence.
 
