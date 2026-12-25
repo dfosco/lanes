@@ -21,7 +21,7 @@ node src/cli.js context query "How do we recover a lost publication?"
 node src/cli.js github resume dfosco/lanes 18 --json
 ```
 
-Open this checkout with an agent that discovers project skills. To try the CLI elsewhere, run `npm pack` and install the resulting tarball with `npm install -g ./dfosco-lanes-4.0.0.tgz`. For another project, install the six packaged skills from a clean checkout into an empty skills directory using `npx skillshop@4.1.0 install-user . --to /absolute/path/to/project/.agents/skills`. Review existing skills before replacing anything.
+Open this checkout with an agent that discovers project skills. To try the CLI elsewhere, run `npm pack` and install the resulting tarball with `npm install -g ./dfosco-lanes-4.0.0-beta.2.tgz`. For another project, install the six packaged skills from a clean checkout into an empty skills directory using `npx skillshop@4.1.0 install-user . --to /absolute/path/to/project/.agents/skills`. Review existing skills before replacing anything.
 
 ## Ask for a change
 

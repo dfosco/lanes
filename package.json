@@ -1,6 +1,6 @@
 {
   "name": "@dfosco/lanes",
-  "version": "4.0.0",
+  "version": "4.0.0-beta.2",
   "description": "Plan and delegate work with GitHub issues, versioned artifacts and source context",
   "type": "module",
   "bin": {
