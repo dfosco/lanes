@@ -1,9 +1,10 @@
+import {streamCommand,streamHelp} from './stream.js'
 import {planCommand,planHelp} from './plan.js'
 import {readFileSync} from 'node:fs'
 import {githubCommand,githubHelp} from './github.js'
 
-const commands = {plan:planCommand,github:githubCommand}
-const help = [planHelp,githubHelp]
+const commands = {stream:streamCommand,plan:planCommand,github:githubCommand}
+const help = [streamHelp,planHelp,githubHelp]
 
 export async function run(args) {
   const [name,...rest] = args
