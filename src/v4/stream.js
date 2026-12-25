@@ -112,7 +112,7 @@ export async function runStream(input, host) {
         active:[...live.keys()], verified:[...done]})
       const id = wave.dispatch[0]
       if (id) {
-        if (await host.readPlan(plan) !== true) return snapshot('reconcile')
+        if (await host.readPlan(plan, input.artifact ?? input.body) !== true) return snapshot('reconcile')
         const task = byId.get(id)
         attempts.set(id, (attempts.get(id) ?? 0) + 1)
         const handle = await host.spawn({...task, plan, correction:failures.get(id)})
@@ -140,7 +140,7 @@ export async function runStream(input, host) {
       if (!['result','failed'].includes(event.type)) return snapshot('reconcile', {event})
       if (await host.close(event.handle) !== true) return snapshot('reconcile', {event})
       live.delete(owner)
-      if (await host.readPlan(plan) !== true) return snapshot('reconcile', {event})
+      if (await host.readPlan(plan, input.artifact ?? input.body) !== true) return snapshot('reconcile', {event})
       if (event.type === 'result' && event.evidence &&
           await host.verify(byId.get(owner),event.evidence) === true) {
         done.add(owner)

@@ -29,3 +29,7 @@ test('simple task inherits acceptance, invalid breakdowns fail before publicatio
   assert.throws(()=>run([{title:'A',id:'a',dependsOn:['a']}]),/cycle/)
   assert.throws(()=>run([]),/nonempty/)
 })
+test('refuse destructive regeneration of a hand-edited plan',async()=>{
+  await assert.rejects(planCommand(['--apply'],{...input,expected:{body:'human edits'}}),/preserve edits/)
+  assert.throws(()=>breakdown({...input,goals:[{...input.goals[0],acceptance:[]}]}),/acceptance/)
+})

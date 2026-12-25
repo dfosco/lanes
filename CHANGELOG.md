@@ -1,5 +1,16 @@
 # Lanes
 
+## 4.0.0
+
+- Install and repair skills in each configured global Skillshop destination, including Claude.
+
+- Use Skillshop for all six global user skills and migrate unchanged beta.1 copies. Run `lanes skills install` to repair missing files.
+
+- Plan and break down work in both validation and delegated delivery modes.
+- Use GitHub issues, native hierarchy, versioned plans and reviewed change receipts.
+- Query source annotations and contextual lessons directly from a checkout.
+- Breaking change. The local tracker, Clips alias, plugin boards and provider-specific orchestration are retired. Existing private records remain untouched. See docs/v4-upgrade.md before switching.
+
 ## 3.5.2
 
 - Bind externally created GitHub issues to Lanes records after verifying the

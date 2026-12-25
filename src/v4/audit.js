@@ -16,6 +16,8 @@ const text = s => typeof s === 'string' && s.trim()
 export function auditCommand([base,head='HEAD',...extra],input={}) {
   if (!base || extra.length) throw Error(auditHelp)
   const from = resolve(base), to = resolve(head)
+  try { git('merge-base','--is-ancestor',from,to) }
+  catch { throw Error('Use an ancestor of the candidate as the base') }
   const files = split(git('diff','--name-only','--no-renames','-z',from,to))
   const dirty = split(git('status','--porcelain=v1','-z','--untracked-files=all'))
   const gaps = []
@@ -40,7 +42,9 @@ export function auditCommand([base,head='HEAD',...extra],input={}) {
         !(item.status === 'delivered' || (item.status === 'waived' && text(item.authority))))
       gaps.push('Unresolved outcome: '+item.requirement)
   }
-  for (const id of input.required ?? []) {
+  const planned = [...(input.planBody ?? '').matchAll(/^- \[[ xX]\] \*\*([\w.-]+)\*\*/gm)].map(m=>m[1])
+  if (!Array.isArray(input.required) || !input.required.length) gaps.push('List the required outcomes')
+  for (const id of new Set([...(input.required ?? []), ...planned])) {
     if (!outcomes.some(item => item.requirement === id)) gaps.push('Uncovered requirement: '+id)
   }
   const commits = git('rev-list',from+'..'+to).trim().split('\n').filter(Boolean)
@@ -66,10 +70,11 @@ export async function receiptCommand([repo,issue,...flags],input={},github=githu
     input.limitations && '## Limitations\n\n'+input.limitations,
     review && 'Independent review: '+review.by+' — '+review.result+' — '+review.fingerprint
   ].filter(Boolean).join('\n\n')
-  const draft={type:'generic',name:input.name??'CR - Implementation',body,pr:input.pr,
+  const draft={type:'generic',candidate:report.head,name:input.name??'CR - Implementation',body,pr:input.pr,
     expected:input.expected,number:input.expected?.number,host:input.host}
   if (!apply) return {report,draft,published:false}
   if (resolve('HEAD')!==report.head) throw Error('Check out the verified candidate first')
+  if (!text(input.planBody)) throw Error('Missing originating plan body')
   if (!input.plan.startsWith('https://github.com/'+repo+'/issues/'+issue+'/artifacts/')) throw Error('Expected the originating plan on this issue')
   const plan=await github(['get',repo,issue,input.plan.split('/').pop()])
   if (plan.type!=='plan' || plan.html_url!==input.plan || plan.body!==input.planBody) throw Error('Missing or changed plan. Reconcile again.')

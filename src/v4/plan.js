@@ -22,7 +22,7 @@ export function breakdown(input) {
   const tasks = [], byId = new Map()
   for (const [i, goal] of list(goals, 'goals').entries()) {
     const title = required(goal.title, 'goal title')
-    const checks = [goal.acceptance].flat().map(x => required(x, 'goal acceptance'))
+    const checks = list([goal.acceptance].flat(), 'acceptance').map(x => required(x, 'goal acceptance'))
     lines.push('', '## ' + title, '')
     if (goal.why) lines.push(goal.why, '')
     for (const [j, item] of list(goal.tasks, 'tasks for ' + title).entries()) {
@@ -67,8 +67,8 @@ export async function planCommand(args,input,github=githubCommand) {
   if (!args.includes('--apply')) return {...plan, draft, dispatchAllowed:false}
   const {repo,issue,parent,expected} = input
   if (!repo || !issue) throw Error('Select the target repository and issue first')
+  if (expected) throw Error('To preserve edits, revise an existing plan through github publish with expected and the reconciled Markdown.')
   if (parent) await github(['attach',repo,String(parent),String(issue),'--apply'])
-  if (expected) Object.assign(draft,{number:expected.number,expected})
   const result = await github(['publish',repo,String(issue),'--apply'],draft)
   if (!result.published || result.artifact?.body !== draft.body) throw Error('Plan readback failed. Do not dispatch.')
   return {...plan,artifact:result.artifact,dispatchAllowed:plan.mode==='deliver'}

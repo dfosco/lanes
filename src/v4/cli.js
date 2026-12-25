@@ -1,3 +1,4 @@
+import {skillsCommand} from './skills.js'
 import {contextCommand,contextHelp} from './context.js'
 import {auditCommand,receiptCommand,auditHelp} from './audit.js'
 import {streamCommand,streamHelp} from './stream.js'
@@ -5,8 +6,8 @@ import {planCommand,planHelp} from './plan.js'
 import {readFileSync} from 'node:fs'
 import {githubCommand,githubHelp} from './github.js'
 
-const commands = {context:contextCommand,audit:auditCommand,receipt:receiptCommand,stream:streamCommand,plan:planCommand,github:githubCommand}
-const help = [contextHelp,auditHelp,streamHelp,planHelp,githubHelp]
+const commands = {skills:skillsCommand,context:contextCommand,audit:auditCommand,receipt:receiptCommand,stream:streamCommand,plan:planCommand,github:githubCommand}
+const help = ['skills install  Install or repair bundled user skills in configured Skillshop global destinations',contextHelp,auditHelp,streamHelp,planHelp,githubHelp]
 
 export async function run(args) {
   const [name,...rest] = args
@@ -24,6 +25,6 @@ export async function run(args) {
   } else if (!process.stdin.isTTY) raw = readFileSync(0,'utf8')
   const result = await commands[name](rest.filter(x=>x!=='--json'),raw.trim()?JSON.parse(raw):undefined)
   const markdown = result?.draft?.body ?? result?.body ?? result?.markdown
-  console.log(!rest.includes('--json') && typeof markdown==='string' ? markdown : JSON.stringify(result,null,2))
+  console.log(!rest.includes('--json') && !rest.includes('--apply') && typeof markdown==='string' ? markdown : JSON.stringify(result,null,2))
   if (result?.consistent===false || result?.report?.consistent===false) process.exitCode=1
 }

@@ -1,18 +1,16 @@
 {
   "name": "@dfosco/lanes",
-  "version": "3.5.2",
-  "description": "Local-first planning and change-record workflow CLI",
+  "version": "4.0.0",
+  "description": "Plan and delegate work with GitHub issues, versioned artifacts and source context",
   "type": "module",
   "bin": {
-    "lanes": "src/cli.js",
-    "clips": "src/cli.js"
+    "lanes": "src/cli.js"
   },
   "scripts": {
-    "test": "vitest run --config vitest.config.js",
-    "test:all": "npm test && npm run test:package && npm run test:v4",
+    "test": "node --test src/v4/*.test.js",
+    "test:all": "npm test && npm run test:package",
     "test:package": "node scripts/package-smoke.js",
     "lanes": "node src/cli.js",
-    "clips": "node src/cli.js",
     "preversion": "npm test",
     "version": "node scripts/sync-version.js",
     "release:patch": "npm version patch --no-git-tag-version",
@@ -20,7 +18,7 @@
     "release:major": "npm version major --no-git-tag-version",
     "release:check": "node scripts/publish-release.js self-test",
     "update": "npm install -g @dfosco/lanes && npm list -g @dfosco/lanes --depth=0",
-    "test:v4": "node --test src/v4/*.test.js"
+    "postinstall": "node scripts/install-skills.js"
   },
   "repository": {
     "type": "git",
@@ -29,38 +27,27 @@
   "author": "dfosco",
   "license": "MIT",
   "files": [
-    "src/**/*.js",
-    "!src/**/*.test.js",
+    "src/cli.js",
+    "src/version.js",
+    "src/v4/*.js",
+    "!src/v4/*.test.js",
+    "docs/v4-*.md",
+    "skillshop.library.json",
+    "skillshop.manifest.mjs",
+    "CHANGELOG.md",
     ".agents/skills/lanes",
     ".agents/skills/lane-manager",
     ".agents/skills/lane-worker",
-    ".agents/skills/lane-radar",
     ".agents/skills/lane-curator",
-    ".agents/skills/lane-plugin",
-    "skillshop.manifest.mjs",
-    "npm-shrinkwrap.json",
-    "README.md",
-    "docs/",
-    "CHANGELOG.md",
-    "LICENSE",
-    "scripts/install-copilot.js",
-    "scripts/install-lane-manager.js",
-    "scripts/install-live-skills.js",
-    "plugins/copilot/",
-    "!plugins/copilot/node_modules/**",
-    "!plugins/copilot/**/*.test.js",
-    "!plugins/copilot/**/*.test.mjs",
-    "plugins/paseo/",
-    "!plugins/paseo/node_modules/**",
-    "!plugins/paseo/**/*.test.ts",
-    "!plugins/paseo/**/*.test.tsx"
+    ".agents/skills/lane-audit",
+    ".agents/skills/lane-radar",
+    "scripts/install-skills.js"
   ],
   "keywords": [
-    "cli",
-    "issue-tracker",
     "github-issues",
-    "jsonl",
-    "git"
+    "planning",
+    "agents",
+    "architecture"
   ],
   "engines": {
     "node": ">=18"
@@ -72,18 +59,23 @@
   "bugs": {
     "url": "https://github.com/dfosco/lanes/issues"
   },
-  "devDependencies": {
-    "vitest": "^4.1.10"
-  },
-  "dependencies": {
-    "skillshop": "2.1.0"
-  },
   "exports": {
     "./skillshop": "./skillshop.manifest.mjs",
     "./*": "./*"
   },
   "skillshop": {
     "schemaVersion": 1,
-    "managedFiles": []
+    "managedFiles": [],
+    "userInstall": [
+      "skill:lanes",
+      "skill:lane-manager",
+      "skill:lane-worker",
+      "skill:lane-curator",
+      "skill:lane-audit",
+      "skill:lane-radar"
+    ]
+  },
+  "dependencies": {
+    "skillshop": "4.1.0"
   }
 }

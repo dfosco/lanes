@@ -22,6 +22,8 @@ test('audit reconciles claims with real Git and gates receipt publication',async
     checks:[{name:'test',result:'pass',candidate,evidence:'run 1'}]}
   const audit=(over={})=>auditCommand(['HEAD~'],{...input,...over})
   assert.deepEqual(audit().gaps,[])
+  assert.throws(()=>auditCommand(['HEAD','HEAD~'],input),/ancestor/)
+  assert.match(audit({planBody:'- [ ] **missing** work'}).gaps.join(' '),/Uncovered/)
   for(const over of [{changes:[]},{required:['b']},{candidate:'old'},{checks:[]},{outcomes:[{status:'waived'}]}])
     assert.equal(audit(over).consistent,false)
   const args=['a/b','1','--apply']
