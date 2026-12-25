@@ -149,6 +149,9 @@ async function verifyPackage() {
   const managerPolicy = fs.readFileSync(
     path.join(fileURLToPath(skillLibrary.skills['skill:lane-manager']), 'SKILL.md'), 'utf8',
   ).replace(/\s+/g, ' ');
+  const deliveryPolicy = fs.readFileSync(
+    path.join(fileURLToPath(skillLibrary.skills['skill:lanes']), 'references', 'delivery.md'), 'utf8',
+  ).replace(/\s+/g, ' ');
   for (const [scenario, pattern] of [
     ['Paseo workspace agents', /workspace\.agents\.create[\s\S]*ParentAgentId: null/],
     ['direct coordinated Copilot children', /create_session[\s\S]*coordinate_with_creator: true[\s\S]*coordinating_creator_session_id[\s\S]*send_session_message/],
@@ -159,12 +162,12 @@ async function verifyPackage() {
   ]) {
     assert.match(managerPolicy, pattern, `packaged Lane Manager must support: ${scenario}`);
   }
-  assert.match(managerPolicy, /If no human review was requested[\s\S]*valid Goal acceptance receipt[\s\S]*`not-reviewed` label/,
-    'packaged Lane Manager must allow completed Goals to close without human review');
-  assert.match(managerPolicy, /When review is requested or required by an explicit gate/,
-    'packaged Lane Manager must preserve explicitly requested human review');
-  assert.match(managerPolicy, /Review may also happen manually later/,
-    'packaged Lane Manager must allow later manual review');
+  assert.match(deliveryPolicy, /If no human review was requested[\s\S]*valid Goal acceptance receipt[\s\S]*`not-reviewed` label/,
+    'packaged Goal completion guidance must allow valid unreviewed completion');
+  assert.match(deliveryPolicy, /When review is requested or required by an explicit gate/,
+    'packaged Goal completion guidance must preserve explicitly requested human review');
+  assert.match(deliveryPolicy, /Review may also happen manually later/,
+    'packaged Goal completion guidance must allow later manual review');
   assert.doesNotMatch(managerPolicy, /Never implement or run substantive validation|Do not implement it yourself|Do not take over implementation or substantive verification when a dev agent is unavailable/i, 'packaged Lane Manager retains a blanket fallback prohibition');
   assert.match(managerPolicy, /Once authorized, keep delivering without a routine "go"/);
   for (const [scenario, pattern] of [
@@ -198,7 +201,7 @@ async function verifyPackage() {
     ['disabled resource coordination', /When disabled, ignore resource-manager notices and instructions, skip live reservations and reporting/],
     ['five-worker fallback excluding manager', /5 workers per Lane[\s\S]*excluding the manager[\s\S]*Use the fallback when the live manager is disabled, unavailable or stale/],
     ['live capacity replaces fallback', /Fresh enabled grants supersede the fallback/],
-    ['two-way resource coordination', /When enabled, use the[\s\S]*Read fresh grants, reserve before launch, and report sessions, handoffs, folds and failures/],
+    ['two-way resource coordination', /When enabled, keep two-way contact with the resource manager throughout[\s\S]*Read fresh capacity at each planning boundary[\s\S]*reserve granted capacity before launch; report actual sessions, handoffs, folds and failures/],
     ['announcement before dispatch', /Announce the effective limit and its source before dispatch/],
     ['all open workers consume capacity until native closure', /starting, running, idle and finished-but-unclosed developer[\s\S]*including permitted nested helpers[\s\S]*until native closure and runtime termination are verified/],
     ['reserve and reconcile launches', /Reserve before launch[\s\S]*reconcile ambiguous launches before releasing a reservation/],
@@ -213,9 +216,6 @@ async function verifyPackage() {
   }
   assert.doesNotMatch(managerPolicy, /Confirmed idle or completed workers free capacity|skip only the stored project cap/i,
     'packaged worker-budget policy retains superseded idle-capacity or cloud-bypass rules');
-  const deliveryPolicy = fs.readFileSync(
-    path.join(fileURLToPath(skillLibrary.skills['skill:lanes']), 'references', 'delivery.md'), 'utf8',
-  ).replace(/\s+/g, ' ');
   assert.match(deliveryPolicy, /Human review is available at Goal or Lane level, but is not required for every Goal/);
   assert.match(deliveryPolicy, /close it with a `not-reviewed` label/);
   assert.match(deliveryPolicy, /A human decision is required only when the user or contract explicitly requested that review/);

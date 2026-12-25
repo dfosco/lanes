@@ -54,13 +54,16 @@ jobs:
         run: npm run test:all
 
       - name: Install Paseo plugin dependencies
-        run: npm ci --prefix plugins/paseo
+        run: npm ci
+        working-directory: plugins/paseo
 
       - name: Typecheck Paseo plugin
-        run: npm run typecheck --prefix plugins/paseo
+        run: npm run typecheck
+        working-directory: plugins/paseo
 
       - name: Test Paseo plugin
-        run: npm test --prefix plugins/paseo -- --maxWorkers=2
+        run: npm test -- --maxWorkers=2
+        working-directory: plugins/paseo
 
       - name: Publish or verify matching npm artifact
         run: node scripts/publish-release.js publish

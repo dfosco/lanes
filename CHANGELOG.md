@@ -1,5 +1,12 @@
 # Lanes
 
+## 3.5.1
+
+- Add provider and effort routing for Lane Managers, with supported in-place updates and fallback behavior.
+- Add a 25% context-use reminder for Lane Managers and workers. Require Paseo workers to use visible top-level tabs and clarify dispatch and folding guardrails.
+- Keep Lane Manager guidance within host skill-size limits.
+- Support fresh weekly-only Codex quota reports when no five-hour window is reported. Prefer five-hour data otherwise and fail closed for stale, failed, malformed, or ambiguous quota windows.
+
 ## 3.5.0
 
 - Turn off the resource manager per Paseo host. Disabling it stops monitoring,
