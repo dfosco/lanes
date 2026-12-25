@@ -1,10 +1,18 @@
 # Lanes
 
-## 4.0.0
+## 4.0.0-beta.3
 
-- Install and repair skills in each configured global Skillshop destination, including Claude.
+- Install and repair skills in each configured global Skillshop destination, including Claude. Keep local edits separate in each destination.
 
-- Use Skillshop for all six global user skills and migrate unchanged beta.1 copies. Run `lanes skills install` to repair missing files.
+## 4.0.0-beta.2
+
+- Use Skillshop 4.1.0 to install and repair all six user skills. Migrate unchanged beta.1 copies and preserve local edits and skills owned by other packages.
+
+## 4.0.0-beta.1
+
+- Install six user skills on global npm installation. Run `lanes skills install` to repair missing files.
+
+## 4.0.0-beta.0
 
 - Plan and break down work in both validation and delegated delivery modes.
 - Use GitHub issues, native hierarchy, versioned plans and reviewed change receipts.

@@ -229,7 +229,7 @@ async function selfTest() {
   const fixtureTag = `v${fixtureVersion}`;
   const fixtureName = packageJson.name;
   const encodedFixtureName = encodeURIComponent(fixtureName).replaceAll('%2F', '%2f');
-  const goodTags = ['v1.0.0', fixtureTag, 'v12.34.56'];
+  const goodTags = ['v1.0.0', 'v4.0.0', 'v12.34.56'];
   for (const tag of goodTags) {
     const version = tag.slice(1);
     if (validateVersionTag(tag, version) !== tag) throw new Error('Valid tag rejected.');
@@ -423,6 +423,18 @@ if (command === 'self-test') {
   const tag = currentTag();
   await checkoutReleaseTag(tag);
   console.log(`Validated ${tag} against the package version and origin/main.`);
+} else if (command === 'publish-beta') {
+  assert.equal(process.env.GITHUB_REPOSITORY, 'dfosco/lanes');
+  assert.equal(process.env.GITHUB_EVENT_NAME, 'push');
+  assert.equal(process.env.GITHUB_REF, 'refs/heads/v4/npm-4.0.0-beta.3');
+  assert.equal(run('git',['rev-parse','HEAD']), process.env.GITHUB_SHA);
+  assert.equal(run('git',['rev-parse','HEAD^']), '0bd81fb9045b7abc6926ef107f3b810534ac1266');
+  assert.equal(packageJson.name, '@dfosco/lanes');
+  assert.equal(packageJson.version, '4.0.0-beta.3');
+  assert.equal(run('git',['status','--porcelain']), '');
+  await publishOrVerify('v'+packageJson.version, {
+    publish: artifact => run('npm', [...publishArgs(artifact.file), '--tag', 'beta']),
+  });
 } else if (command === 'publish') {
   const tag = currentTag();
   await checkoutReleaseTag(tag);
