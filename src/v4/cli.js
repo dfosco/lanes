@@ -1,11 +1,12 @@
+import {contextCommand,contextHelp} from './context.js'
 import {auditCommand,receiptCommand,auditHelp} from './audit.js'
 import {streamCommand,streamHelp} from './stream.js'
 import {planCommand,planHelp} from './plan.js'
 import {readFileSync} from 'node:fs'
 import {githubCommand,githubHelp} from './github.js'
 
-const commands = {audit:auditCommand,receipt:receiptCommand,stream:streamCommand,plan:planCommand,github:githubCommand}
-const help = [auditHelp,streamHelp,planHelp,githubHelp]
+const commands = {context:contextCommand,audit:auditCommand,receipt:receiptCommand,stream:streamCommand,plan:planCommand,github:githubCommand}
+const help = [contextHelp,auditHelp,streamHelp,planHelp,githubHelp]
 
 export async function run(args) {
   const [name,...rest] = args
