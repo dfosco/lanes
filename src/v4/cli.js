@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs'
 import {githubCommand,githubHelp} from './github.js'
 
 const commands = {skills:skillsCommand,context:contextCommand,audit:auditCommand,receipt:receiptCommand,stream:streamCommand,plan:planCommand,github:githubCommand}
-const help = ['skills install  Install or repair bundled user skills in ~/.agents/skills',contextHelp,auditHelp,streamHelp,planHelp,githubHelp]
+const help = ['skills install  Install or repair bundled user skills in configured Skillshop global destinations',contextHelp,auditHelp,streamHelp,planHelp,githubHelp]
 
 export async function run(args) {
   const [name,...rest] = args

@@ -17,8 +17,13 @@ try {
   assert.ok(!paths.some(x=>/^(plugins|src\/(commands|lib))\/|\.test\.js$/.test(x)))
   const install=['install','--prefer-offline','--ignore-scripts=false','--no-audit','--no-fund',join(temp,pack.filename)]
   const skills=join(env.HOME,'.agents','skills')
+  const claude=join(env.HOME,'.claude','skills')
+  const configure=agents=>writeFileSync(join(env.SKILLSHOP_HOME,'config.json'),JSON.stringify({configVersion:1,agents}))
+  mkdirSync(env.SKILLSHOP_HOME)
+  configure(['claude','codex','opencode','others'])
   run('npm',[...install,'--prefix',temp])
-  assert.ok(!existsSync(skills),'Local dependencies must not install user skills')
+  assert.ok(!existsSync(skills)&&!existsSync(claude),'Local dependencies must not install user skills')
+  rmSync(join(env.SKILLSHOP_HOME,'config.json'))
   const root=join(temp,'node_modules/@dfosco/lanes')
   const cli=join(temp,'node_modules/.bin/lanes')
   const manifest=(await import(pathToFileURL(join(root,'skillshop.manifest.mjs')))).default
@@ -28,22 +33,23 @@ try {
   const prefix=join(temp,'global')
   const globalCli=join(prefix,'bin','lanes')
   const installGlobal=()=>run('npm',[...install,'--global','--prefix',prefix])
-  const skillFile=name=>join(skills,name,'SKILL.md')
-  const verifySkill=name=>assert.equal(readFileSync(skillFile(name),'utf8'),
+  const skillFile=(name,dir=skills)=>join(dir,name,'SKILL.md')
+  const verifySkill=(name,dir=skills)=>assert.equal(readFileSync(skillFile(name,dir),'utf8'),
     readFileSync(new URL('SKILL.md',manifest.skills['skill:'+name]),'utf8'),name)
   installGlobal()
   assert.equal(run(globalCli,['--version']).trim(),pack.version)
   const lock=join(skills,'.skillshop-lock')
-  const readLock=()=>JSON.parse(readFileSync(lock,'utf8'))
-  const verifyManaged=()=>{
-    const state=readLock()
+  const readLock=(dir=skills)=>JSON.parse(readFileSync(join(dir,'.skillshop-lock'),'utf8'))
+  const verifyManaged=(dir=skills)=>{
+    const state=readLock(dir)
     for(const key of Object.keys(manifest.skills)) {
       const name=key.slice('skill:'.length)
-      verifySkill(name)
+      verifySkill(name,dir)
       assert.deepEqual(state.skills[name].owner,{kind:'package',id:'@dfosco/lanes'},name)
     }
   }
   verifyManaged()
+  assert.ok(!existsSync(claude),'Unconfigured installs use the shared directory only')
 
   // Simulate beta.1's per-skill receipt in a home without a Skillshop lock.
   rmSync(skills,{recursive:true})
@@ -64,15 +70,33 @@ try {
   const edited=skillFile('lane-manager')
   writeFileSync(edited,'local changes')
   rmSync(join(skills,'lane-audit'),{recursive:true})
+  configure(['claude','codex','opencode','others'])
   installGlobal()
+  verifyManaged(claude)
   verifySkill('lane-audit')
   assert.equal(readFileSync(edited,'utf8'),'local changes')
+  const claudeEdited=skillFile('lane-worker',claude)
+  writeFileSync(claudeEdited,'Claude changes')
+  rmSync(join(claude,'lane-manager'),{recursive:true})
   rmSync(join(skills,'lane-worker'),{recursive:true})
   run(globalCli,['skills','install'])
   verifySkill('lane-worker')
+  verifySkill('lane-manager',claude)
+  assert.equal(readFileSync(claudeEdited,'utf8'),'Claude changes')
   assert.equal(readFileSync(edited,'utf8'),'local changes')
   assert.deepEqual(readLock().skills['lane-radar'].owner,foreign)
   verifySkill('lane-radar')
+
+  configure(['claude'])
+  rmSync(skills,{recursive:true})
+  rmSync(claude,{recursive:true})
+  installGlobal()
+  verifyManaged(claude)
+  assert.ok(!existsSync(skills),'Claude-only postinstall must skip the shared directory')
+  rmSync(join(claude,'lane-worker'),{recursive:true})
+  run(globalCli,['skills','install'])
+  verifyManaged(claude)
+  assert.ok(!existsSync(skills),'Claude-only repair must skip the shared directory')
   const input={intent:'Cross-module delivery',goals:[{title:'Verify reads',tasks:['Read','Integrate'],acceptance:'Original body restored'}]}
   const preview=JSON.parse(run(cli,['plan','--json'],input))
   assert.equal(preview.dispatchAllowed,false)
@@ -90,5 +114,5 @@ try {
   assert.equal(run(cli,['plan'],input).trim(),preview.body)
   for(const path of [join(cwd,'.lanes'),join(cwd,'.clips'),env.LANES_HOME,env.CLIPS_HOME])
     assert.equal(readFileSync(join(path,'legacy'),'utf8'),'private')
-  console.log('Skillshop ownership, beta.1 migration, foreign ownership, local isolation, global install, repair, edit preservation, planning, source discovery and legacy isolation passed')
+  console.log('Skillshop ownership, beta.1 migration, foreign ownership, local isolation, mixed and Claude-only global installs, repair, edit preservation, planning, source discovery and legacy isolation passed')
 } finally {rmSync(temp,{recursive:true,force:true})}

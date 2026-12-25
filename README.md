@@ -6,7 +6,7 @@ Give your coding agent an outcome. Lanes breaks the work into goals and verifiab
 
 ## Install the CLI and skills
 
-Run `npm install -g @dfosco/lanes@beta`. Global installs use the bundled Skillshop library and the Skillshop npm API to install six skills in `~/.agents/skills`. No separate Skillshop CLI is required. Reopen your agent session to discover them. Local dependencies leave user skills alone.
+Run `npm install -g @dfosco/lanes@beta`. Global installs use the bundled Skillshop library and the Skillshop npm API to install six skills in each configured global destination. Claude uses `~/.claude/skills`. Codex, OpenCode and Others share `~/.agents/skills`. Without a Skillshop configuration, Lanes uses only the shared directory. No separate Skillshop CLI is required. Reopen your agent session to discover them. Local dependencies leave user skills alone.
 
 If npm blocks install scripts, run `lanes skills install` to install or repair the skills. The installer updates copies it manages, restores missing files and preserves local edits and symlinks. Review any reported conflicts with older versions before moving them aside and rerunning the command.
 

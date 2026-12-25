@@ -2,6 +2,8 @@
 
 ## 4.0.0
 
+- Install and repair skills in each configured global Skillshop destination, including Claude.
+
 - Use Skillshop for all six global user skills and migrate unchanged beta.1 copies. Run `lanes skills install` to repair missing files.
 
 - Plan and break down work in both validation and delegated delivery modes.

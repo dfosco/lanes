@@ -24,6 +24,6 @@ Install `npm install -g @dfosco/lanes@3.5.2`, restore the matching skills from y
 
 ## Skill ownership
 
-Global npm installs and `lanes skills install` use Skillshop 4.1.0. Both read `skillshop.userInstall` from the package and resolve each skill from its packaged manifest. Skillshop records ownership in `~/.agents/skills/.skillshop-lock`. Lanes adds file hashes there to detect local edits before an upgrade.
+Global npm installs and `lanes skills install` use Skillshop 4.1.0. Both read `skillshop.userInstall` from the package and resolve each skill from its packaged manifest. Lanes reads the agent selection in Skillshop’s `config.json` using Skillshop’s state directory. Claude uses `~/.claude/skills`. Codex, OpenCode and Others share `~/.agents/skills`, the default when no configuration exists. Each directory is updated once. Skillshop records ownership in each directory’s `.skillshop-lock`. Changing your selection leaves previously installed copies in unselected directories alone. Lanes adds file hashes there to detect local edits before an upgrade.
 
 On upgrade from beta.1, Lanes checks each old `.lanes-files.json` receipt before handing the skill to Skillshop. Edited files, extra files, symlinks or another owner cause the whole affected skill to be skipped. Back up any customizations and move the conflicting directory aside before retrying. Resolve foreign ownership with the owning package first.
