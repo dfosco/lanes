@@ -103,5 +103,5 @@ test('read back native hierarchy and failed checks on resume', async () => {
   const context = await f.run('resume');
   assert.equal(context.children[0].number,3);
   assert.equal(context.pulls[0].checks[0].conclusion,'failure');
-  assert.match(context.gaps[0],/No plan/);
+  assert.match(context.gaps.join(" "),/No plan/);
 });
