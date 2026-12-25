@@ -17,7 +17,8 @@
     "release:minor": "npm version minor --no-git-tag-version",
     "release:major": "npm version major --no-git-tag-version",
     "release:check": "node scripts/publish-release.js self-test",
-    "update": "npm install -g @dfosco/lanes && npm list -g @dfosco/lanes --depth=0"
+    "update": "npm install -g @dfosco/lanes && npm list -g @dfosco/lanes --depth=0",
+    "postinstall": "node scripts/install-skills.js"
   },
   "repository": {
     "type": "git",
@@ -39,7 +40,8 @@
     ".agents/skills/lane-worker",
     ".agents/skills/lane-curator",
     ".agents/skills/lane-audit",
-    ".agents/skills/lane-radar"
+    ".agents/skills/lane-radar",
+    "scripts/install-skills.js"
   ],
   "keywords": [
     "github-issues",
@@ -63,6 +65,14 @@
   },
   "skillshop": {
     "schemaVersion": 1,
-    "managedFiles": []
+    "managedFiles": [],
+    "userInstall": [
+      "skill:lanes",
+      "skill:lane-manager",
+      "skill:lane-worker",
+      "skill:lane-curator",
+      "skill:lane-audit",
+      "skill:lane-radar"
+    ]
   }
 }

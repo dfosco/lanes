@@ -4,7 +4,7 @@ Keep an untouched copy of the old checkout and private stores. Check both projec
 
 | v3 operation | v4 path |
 |---|---|
-| init, config and automatic skill setup | Install the CLI and project skills separately. No work database is required. |
+| init, config and automatic skill setup | Global npm installs include user skills. Run `lanes skills install` to check for conflicts with existing copies. No work database is required. |
 | lane, goal, task, track, view, board, label, history, handoff | Read GitHub intent, sub-issues, plan artifacts, comments and receipts via github resume. |
 | sync, record, review, attachment | Use github create, attach, get and publish. Use audit and receipt for implementation evidence. |
 | component, knowledge and curator checkpoints | Use context and Lane Curator with ordinary source comments and optional Markdown lessons. |

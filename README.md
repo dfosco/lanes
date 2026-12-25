@@ -4,6 +4,12 @@ Give your coding agent an outcome. Lanes breaks the work into goals and verifiab
 
 > **v4 preview.** This checkout contains breaking changes. Read the [upgrade guide](docs/v4-upgrade.md) before switching from the v3 tracker.
 
+## Install the CLI and skills
+
+Run `npm install -g @dfosco/lanes@beta`. Global installs copy the six bundled skills to `~/.agents/skills`. Reopen your agent session to discover them. Local dependencies leave user skills alone.
+
+If npm blocks install scripts, run `lanes skills install` to install or repair the skills. The installer updates copies it manages, restores missing files and preserves local edits and symlinks. Review any reported conflicts with older versions before moving them aside and rerunning the command.
+
 ## Try it from a checkout
 
 Use Node.js 22 or 24, Git and an authenticated GitHub CLI for GitHub operations. Planning previews and local architecture queries work offline.

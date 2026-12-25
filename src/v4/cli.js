@@ -1,3 +1,4 @@
+import {skillsCommand} from './skills.js'
 import {contextCommand,contextHelp} from './context.js'
 import {auditCommand,receiptCommand,auditHelp} from './audit.js'
 import {streamCommand,streamHelp} from './stream.js'
@@ -5,8 +6,8 @@ import {planCommand,planHelp} from './plan.js'
 import {readFileSync} from 'node:fs'
 import {githubCommand,githubHelp} from './github.js'
 
-const commands = {context:contextCommand,audit:auditCommand,receipt:receiptCommand,stream:streamCommand,plan:planCommand,github:githubCommand}
-const help = [contextHelp,auditHelp,streamHelp,planHelp,githubHelp]
+const commands = {skills:skillsCommand,context:contextCommand,audit:auditCommand,receipt:receiptCommand,stream:streamCommand,plan:planCommand,github:githubCommand}
+const help = ['skills install  Install or repair bundled user skills in ~/.agents/skills',contextHelp,auditHelp,streamHelp,planHelp,githubHelp]
 
 export async function run(args) {
   const [name,...rest] = args
