@@ -9,7 +9,7 @@
   },
   "scripts": {
     "test": "vitest run --config vitest.config.js",
-    "test:all": "npm test && npm run test:package",
+    "test:all": "npm test && npm run test:package && npm run test:v4",
     "test:package": "node scripts/package-smoke.js",
     "lanes": "node src/cli.js",
     "clips": "node src/cli.js",
@@ -19,7 +19,8 @@
     "release:minor": "npm version minor --no-git-tag-version",
     "release:major": "npm version major --no-git-tag-version",
     "release:check": "node scripts/publish-release.js self-test",
-    "update": "npm install -g @dfosco/lanes && npm list -g @dfosco/lanes --depth=0"
+    "update": "npm install -g @dfosco/lanes && npm list -g @dfosco/lanes --depth=0",
+    "test:v4": "node --test src/v4/*.test.js"
   },
   "repository": {
     "type": "git",
