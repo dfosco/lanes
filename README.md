@@ -4,6 +4,8 @@ Give your coding agent an outcome. Lanes breaks the work into goals and verifiab
 
 > **v4 preview.** This checkout contains breaking changes. Read the [upgrade guide](docs/v4-upgrade.md) before switching from the v3 tracker.
 
+Install the beta with `npm install -g @dfosco/lanes@beta`. The stable channel remains on v3.
+
 ## Try it from a checkout
 
 Use Node.js 22 or 24, Git and an authenticated GitHub CLI for GitHub operations. Planning previews and local architecture queries work offline.
@@ -15,7 +17,7 @@ node src/cli.js context query "How do we recover a lost publication?"
 node src/cli.js github resume dfosco/lanes 18 --json
 ```
 
-Open this checkout with an agent that discovers project skills. To try the CLI elsewhere, run `npm pack` and install the resulting tarball with `npm install -g ./dfosco-lanes-4.0.0.tgz`. For another project, install the six packaged skills from a clean checkout into an empty skills directory using `npx skillshop@2.1.0 install-user . --to /absolute/path/to/project/.agents/skills`. Review existing skills before replacing anything.
+Open this checkout with an agent that discovers project skills. To try the CLI elsewhere, run `npm pack` and install the resulting tarball with `npm install -g ./dfosco-lanes-4.0.0-beta.0.tgz`. For another project, install the six packaged skills from a clean checkout into an empty skills directory using `npx skillshop@2.1.0 install-user . --to /absolute/path/to/project/.agents/skills`. Review existing skills before replacing anything.
 
 ## Ask for a change
 

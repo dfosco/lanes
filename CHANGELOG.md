@@ -1,6 +1,6 @@
 # Lanes
 
-## 4.0.0
+## 4.0.0-beta.0
 
 - Plan and break down work in both validation and delegated delivery modes.
 - Use GitHub issues, native hierarchy, versioned plans and reviewed change receipts.
