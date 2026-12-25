@@ -792,6 +792,32 @@ check GitHub authentication or remote capability, and it is neither approval
 nor authorization to publish. Attachments do not change the collaboration
 setting or start synchronization.
 
+For an issue created by an external uploader, use a managed marker and an
+explicit bind. This flow works with collaboration disabled. The marker command
+is local-only; bind reads the origin repository through `gh` and writes only
+the verified mapping to the local Lanes journal:
+
+```bash
+lanes sync marker '#g1#t1' --json
+lanes sync bind '#g1#t1' 'https://github.com/acme/app/issues/201' \
+  --expected-revision 1 --json
+```
+
+The marker response has top-level `marker` (the complete HTML comment) and
+`revision` (an integer). Add that exact marker as its own issue-body line before
+creating the issue. After GitHub returns its assigned issue URL, pass that URL
+and the marker response's revision to `bind`. It verifies the issue against the
+configured origin, rejects pull requests and ambiguous or duplicate markers,
+and records the mapping through the native Lane, Goal, or Task sync journal.
+It does not create, edit, close, reopen, or otherwise mutate a remote issue.
+An ordinary URL or `github_issue` attachment remains a reference and cannot
+establish managed ownership.
+
+If the issue was created but `bind` fails, retain its URL and retry or
+reconcile the binding. Do not retry issue creation. An existing issue without
+the exact marker cannot be adopted by this read-only flow. A stale local target
+revision fails closed; fetch the current marker response before retrying.
+
 Enable collaboration only when intended:
 
 ```bash
@@ -810,10 +836,12 @@ automatic pushes to GitHub. Treat those mutations as remote actions too; do not
 issue them without authorization. `lanes sync` is the explicit remote
 synchronization operation and also requires authorization.
 
-With collaboration disabled, initialization, synchronization, and local
-Goal/Task/Lane/Track mutations perform no GitHub issue or pull-request
-operations. With it enabled, Goals can mirror as issues and Tasks as checklists
-or separate issues according to `tasks_as_issues`.
+With collaboration disabled, automatic synchronization and local Goal/Task/
+Lane/Track mutations perform no GitHub issue or pull-request operations. The
+explicit `sync bind` command is the exception: it performs a read-only GitHub
+verification and records the verified mapping locally. With collaboration
+enabled, Goals can mirror as issues and Tasks as checklists or separate issues
+according to `tasks_as_issues`.
 
 ```bash
 lanes goal unlink g1

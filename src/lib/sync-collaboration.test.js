@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { afterEach, describe, expect, it } from 'vitest';
 import { readBoardData } from './board.js';
 
@@ -46,6 +46,7 @@ if [ "$1" = "issue" ] && [ "$2" = "list" ]; then
   exit 0
 fi
 if [ "$1" = "api" ] && [ "$2" = "--paginate" ]; then
+  if [ -n "$GH_API_DELAY" ]; then sleep "$GH_API_DELAY"; fi
   printf '%s\\n' "\${GH_REMOTE_ISSUES:-[]}"
   exit 0
 fi
@@ -96,9 +97,20 @@ function run(root, env, ...args) {
   return spawnSync(process.execPath, [cliPath, ...args], { cwd: root, env, encoding: 'utf8' });
 }
 
-function seedGoal(db, { id = 'g001', title = 'Goal', trackId = null, attachments = [], tasks = [], issueEvent = null } = {}) {
+function runAsync(root, env, ...args) {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, [cliPath, ...args], { cwd: root, env, encoding: 'utf8' });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.setEncoding('utf8').on('data', (chunk) => { stdout += chunk; });
+    child.stderr.setEncoding('utf8').on('data', (chunk) => { stderr += chunk; });
+    child.on('close', (status) => resolve({ status, stdout, stderr }));
+  });
+}
+
+function seedGoal(db, { id = 'g001', title = 'Goal', status = 'open', trackId = null, attachments = [], tasks = [], issueEvent = null } = {}) {
   const events = [
-    { event: 'goal_created', goal_id: id, title, status: 'open', ...(trackId ? { track_id: trackId } : {}) },
+    { event: 'goal_created', goal_id: id, title, status, ...(trackId ? { track_id: trackId } : {}) },
     ...(issueEvent ? [issueEvent] : []),
     ...attachments.map((attachment) => ({ event: 'attachment_added', goal_id: id, attachment })),
     ...tasks.flatMap((task) => [
@@ -741,5 +753,229 @@ fi
       expect(invalid.status).not.toBe(0);
     }
     expect(fs.existsSync(env.GH_LOG)).toBe(false);
+  });
+});
+
+describe('managed GitHub issue bindings', () => {
+  it('uses the exact marker result shape and maps a closed Lane, Goal, and Task without duplicate creates', () => {
+    const { root, db, env } = workspace({ collaboration: false, tasksAsIssues: true });
+    seedLane(db);
+    fs.appendFileSync(path.join(db, 'tracks', 'r001.jsonl'), `${JSON.stringify({
+      event: 'lane_status_changed', lane_id: 'l001', status: 'closed',
+    })}\n`);
+    seedGoal(db, {
+      status: 'closed',
+      trackId: 'r001',
+      tasks: [{ id: 't01', title: 'Closed Task', status: 'closed' }],
+    });
+
+    const refs = ['#l001', '#g001', '#g001#t01'];
+    const markers = refs.map((ref) => {
+      const result = run(root, env, 'sync', 'marker', ref, '--json');
+      expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+      const value = JSON.parse(result.stdout);
+      expect(value).toMatchObject({ ref });
+      expect(typeof value.marker).toBe('string');
+      expect(value.marker).toMatch(/^<!-- lanes-sync-(lane|goal|task)-[a-f0-9]{64} -->$/);
+      expect(value.marker.trim()).toBe(value.marker);
+      expect(Number.isSafeInteger(value.revision)).toBe(true);
+      return value;
+    });
+    expect(fs.existsSync(env.GH_LOG)).toBe(false);
+
+    const remoteIssues = markers.map((value, index) => ({
+      number: [100, 200, 201][index],
+      title: refs[index],
+      state: 'closed',
+      body: `Uploaded by the adapter.\n${value.marker}\n`,
+      html_url: `https://github.com/acme/app/issues/${[100, 200, 201][index]}`,
+    }));
+    const remoteEnv = { ...env, GH_REMOTE_ISSUES: JSON.stringify(remoteIssues) };
+    const bound = refs.map((ref, index) => {
+      const result = run(root, remoteEnv, 'sync', 'bind', ref, remoteIssues[index].html_url,
+        '--expected-revision', String(markers[index].revision), '--json');
+      expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
+      return JSON.parse(result.stdout);
+    });
+    expect(bound.map(({ kind, issue_number, already_bound }) => ({ kind, issue_number, already_bound }))).toEqual([
+      { kind: 'lane', issue_number: 100, already_bound: false },
+      { kind: 'goal', issue_number: 200, already_bound: false },
+      { kind: 'task', issue_number: 201, already_bound: false },
+    ]);
+
+    const retry = run(root, remoteEnv, 'sync', 'bind', '#g001#t01', remoteIssues[2].html_url,
+      '--expected-revision', String(markers[2].revision), '--json');
+    expect(retry.status, `${retry.stdout}\n${retry.stderr}`).toBe(0);
+    expect(JSON.parse(retry.stdout)).toMatchObject({ kind: 'task', issue_number: 201, already_bound: true });
+
+    const lane = JSON.parse(run(root, remoteEnv, 'view', '#l001', '--json').stdout);
+    const goal = JSON.parse(run(root, remoteEnv, 'view', '#g001', '--json').stdout);
+    const task = JSON.parse(run(root, remoteEnv, 'view', '#g001#t01', '--json').stdout);
+    expect(lane).toMatchObject({ status: 'closed', issue_number: 100 });
+    expect(goal).toMatchObject({ status: 'closed', track_id: 'r001', issue_number: 200 });
+    expect(task).toMatchObject({ status: 'closed', issue_number: 201 });
+
+    const disabledPreview = run(root, remoteEnv, 'sync', 'preview', '#g001', '--json');
+    expect(disabledPreview.status, disabledPreview.stderr).toBe(0);
+    expect(JSON.parse(disabledPreview.stdout)).toMatchObject({ collaboration_enabled: false, planned_writes: [] });
+
+    expect(run(root, remoteEnv, 'config', 'collaboration', 'true').status).toBe(0);
+    const lanePreview = JSON.parse(run(root, remoteEnv, 'sync', 'preview', '#l001', '--json').stdout);
+    const goalPreview = JSON.parse(run(root, remoteEnv, 'sync', 'preview', '#g001', '--json').stdout);
+    expect(lanePreview.planned_writes).toEqual(expect.arrayContaining([
+      { kind: 'lane', ref: '#l001', action: 'update_managed_issue' },
+    ]));
+    expect(goalPreview.planned_writes).toEqual(expect.arrayContaining([
+      { kind: 'goal', ref: '#g001', action: 'update_managed_issue' },
+      { kind: 'task', ref: '#g001#t01', action: 'update_managed_issue' },
+      expect.objectContaining({ kind: 'relationship', relation: 'goal_task', ref: '#g001#t01', parent_ref: '#g001' }),
+    ]));
+
+    const laneSync = run(root, remoteEnv, 'sync', '#l001');
+    const goalSync = run(root, remoteEnv, 'sync', '#g001');
+    expect(laneSync.status, `${laneSync.stdout}\n${laneSync.stderr}`).toBe(0);
+    expect(goalSync.status, `${goalSync.stdout}\n${goalSync.stderr}`).toBe(0);
+    const calls = fs.readFileSync(env.GH_LOG, 'utf8');
+    expect(calls).not.toContain('issue create');
+    expect(calls).toContain('issue edit 100');
+    expect(calls).toContain('issue edit 200');
+    expect(calls).toContain('issue edit 201');
+    expect(calls).toContain('sub_issues');
+  });
+
+  it('does not treat an ordinary issue attachment as ownership without the canonical marker', () => {
+    const { root, db, env } = workspace({ collaboration: true });
+    seedGoal(db, {
+      attachments: [{
+        id: 'att-00000000-0000-4000-8000-000000000077',
+        type: 'github_issue',
+        title: 'External issue',
+        host: 'github.com',
+        repository: 'acme/app',
+        number: 77,
+        url: 'https://github.com/acme/app/issues/77',
+      }],
+    });
+    const marker = JSON.parse(run(root, env, 'sync', 'marker', '#g001', '--json').stdout);
+    const remote = { ...env, GH_REMOTE_ISSUES: JSON.stringify([{
+      number: 77,
+      title: 'External issue',
+      body: 'A neutral attachment is not a managed marker.',
+      html_url: 'https://github.com/acme/app/issues/77',
+    }]) };
+    const result = run(root, remote, 'sync', 'bind', '#g001', 'https://github.com/acme/app/issues/77',
+      '--expected-revision', String(marker.revision), '--json');
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('exactly one canonical managed marker');
+    expect(fs.readFileSync(path.join(db, 'g001.jsonl'), 'utf8')).not.toContain('"event":"github_synced"');
+  });
+
+  it('rejects PRs, repository mismatches, and duplicate remote markers', () => {
+    const cases = [
+      {
+        issueUrl: 'https://github.com/acme/app/issues/77',
+        issues: [{ number: 77, body: '<!-- marker -->', html_url: 'https://github.com/acme/app/pull/77', pull_request: {} }],
+        message: 'is a pull request',
+      },
+      {
+        issueUrl: 'https://github.com/acme/app/issues/77',
+        issues: [
+          { number: 77, body: '<!-- marker -->', html_url: 'https://github.com/acme/app/issues/77' },
+          { number: 78, body: '<!-- marker -->', html_url: 'https://github.com/acme/app/issues/78' },
+        ],
+        message: 'ambiguous',
+      },
+      {
+        issueUrl: 'https://github.com/else/repo/issues/77',
+        issues: [],
+        message: 'not origin',
+      },
+      {
+        issueUrl: 'https://github.com/acme/app/issues/77',
+        issues: [{ number: 78, body: '<!-- marker -->', html_url: 'https://github.com/acme/app/issues/78' }],
+        message: 'missing or ambiguous',
+      },
+    ];
+    for (const testCase of cases) {
+      const { root, db, env } = workspace();
+      seedGoal(db);
+      const marker = JSON.parse(run(root, env, 'sync', 'marker', '#g001', '--json').stdout);
+      const issues = testCase.issues.map((issue) => ({ ...issue, body: issue.body.replace('<!-- marker -->', marker.marker) }));
+      const result = run(root, { ...env, GH_REMOTE_ISSUES: JSON.stringify(issues) }, 'sync', 'bind', '#g001', testCase.issueUrl,
+        '--expected-revision', String(marker.revision), '--json');
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain(testCase.message);
+      expect(fs.readFileSync(path.join(db, 'g001.jsonl'), 'utf8')).not.toContain('"event":"github_synced"');
+    }
+  });
+
+  it('rejects stale target revisions and issues already mapped to another record', () => {
+    const { root, db, env } = workspace();
+    seedGoal(db);
+    seedGoal(db, {
+      id: 'g002',
+      issueEvent: {
+        event: 'github_synced', goal_id: 'g002', issue_number: 77,
+        issue_url: 'https://github.com/acme/app/issues/77', repository: 'acme/app', remote_host: 'github.com',
+      },
+    });
+    const marker = JSON.parse(run(root, env, 'sync', 'marker', '#g001', '--json').stdout);
+    const remote = { ...env, GH_REMOTE_ISSUES: JSON.stringify([{
+      number: 77,
+      body: marker.marker,
+      html_url: 'https://github.com/acme/app/issues/77',
+    }]) };
+    const duplicate = run(root, remote, 'sync', 'bind', '#g001', 'https://github.com/acme/app/issues/77',
+      '--expected-revision', String(marker.revision), '--json');
+    expect(duplicate.status).not.toBe(0);
+    expect(duplicate.stderr).toContain('already mapped to #g002');
+
+    const staleWorkspace = workspace();
+    seedGoal(staleWorkspace.db);
+    const staleMarker = JSON.parse(run(staleWorkspace.root, staleWorkspace.env, 'sync', 'marker', '#g001', '--json').stdout);
+    fs.appendFileSync(path.join(staleWorkspace.db, 'g001.jsonl'), `${JSON.stringify({
+      event: 'updated', goal_id: 'g001', title: 'Changed after marker read',
+    })}\n`);
+    const stale = run(staleWorkspace.root, {
+      ...staleWorkspace.env,
+      GH_REMOTE_ISSUES: JSON.stringify([{
+        number: 78,
+        body: staleMarker.marker,
+        html_url: 'https://github.com/acme/app/issues/78',
+      }]),
+    }, 'sync', 'bind', '#g001', 'https://github.com/acme/app/issues/78',
+    '--expected-revision', String(staleMarker.revision), '--json');
+    expect(stale.status).not.toBe(0);
+    expect(stale.stderr).toContain('Revision conflict');
+  });
+
+  it('serializes concurrent retries so one mapping event is appended', async () => {
+    const { root, db, env } = workspace();
+    seedGoal(db, { id: 'g001' });
+    const first = JSON.parse(run(root, env, 'sync', 'marker', '#g001', '--json').stdout);
+    const issueUrl = 'https://github.com/acme/app/issues/77';
+    const remote = {
+      ...env,
+      GH_API_DELAY: '0.1',
+      GH_REMOTE_ISSUES: JSON.stringify([{
+        number: 77,
+        body: first.marker,
+        html_url: issueUrl,
+      }]),
+    };
+    const results = await Promise.all([
+      runAsync(root, remote, 'sync', 'bind', '#g001', issueUrl, '--expected-revision', String(first.revision), '--json'),
+      runAsync(root, remote, 'sync', 'bind', '#g001', issueUrl, '--expected-revision', String(first.revision), '--json'),
+    ]);
+    expect(results.some((result) => result.status === 0)).toBe(true);
+    for (const result of results.filter((item) => item.status !== 0)) {
+      expect(result.stderr).toContain('Record is being written');
+    }
+    const retry = run(root, remote, 'sync', 'bind', '#g001', issueUrl,
+      '--expected-revision', String(first.revision), '--json');
+    expect(retry.status, `${retry.stdout}\n${retry.stderr}`).toBe(0);
+    expect(JSON.parse(retry.stdout)).toMatchObject({ kind: 'goal', issue_number: 77, already_bound: true });
+    const mappings = fs.readFileSync(path.join(db, 'g001.jsonl'), 'utf8').match(/"event":"github_synced"/g) || [];
+    expect(mappings).toHaveLength(1);
   });
 });

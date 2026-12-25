@@ -20,6 +20,7 @@ import { laneToTrackId, normalizeLaneId, trackToLaneId } from './lanes.js';
 import { discoverGoals } from './goal-discovery.js';
 import { readCollaborationConfig } from './collaboration.js';
 import { githubPullRequestKey, remoteIdentityFromUrl } from './github-identity.js';
+import { withRecordLock } from './journal.js';
 
 const GITHUB_CACHE_FILE = '_github.jsonl';
 const DEFINITE_SPAWN_FAILURES = new Set([
@@ -359,6 +360,223 @@ function taskRef(goal, task, username = goal.username || null) {
   return goal.goal_id && task.task_id
     ? formatRef({ username, goalId: goal.goal_id, taskId: task.task_id })
     : '#goal#task';
+}
+
+function managedIssueTarget(ref) {
+  if (typeof ref !== 'string' || !ref.trim()) throw new Error('A current Lane, Goal, or Task reference is required');
+  const input = ref.trim();
+  if (/^#?[lr]\d+$/i.test(input)) {
+    const laneId = normalizeLaneId(input);
+    const trackId = laneToTrackId(laneId);
+    const record = readTrack(trackId);
+    if (!record) throw new Error(`Lane ${laneId} not found`);
+    return { kind: 'lane', ref: `#${laneId}`, laneId, trackId, record, revision: record.revision };
+  }
+
+  const parsed = parseRef(input);
+  if (!parsed?.goalId || parsed.revision != null || parsed.criterionId || parsed.componentId) {
+    throw new Error(`Managed issue binding requires a current Lane, Goal, or Task reference: ${input}`);
+  }
+  const goal = readGoalWithTasks(parsed.goalId, parsed.username);
+  if (!goal) throw new Error(`Goal ${parsed.goalId} not found`);
+  goal.username = parsed.username || null;
+  if (parsed.taskId) {
+    const task = goal.tasks?.[parsed.taskId];
+    if (!task) throw new Error(`Task ${parsed.taskId} not found in Goal ${parsed.goalId}`);
+    return {
+      kind: 'task',
+      ref: taskRef(goal, task, parsed.username),
+      goalId: parsed.goalId,
+      taskId: parsed.taskId,
+      username: parsed.username,
+      goal,
+      record: task,
+      revision: task.revision || 0,
+    };
+  }
+  return {
+    kind: 'goal',
+    ref: goalRef(goal, parsed.username),
+    goalId: parsed.goalId,
+    username: parsed.username,
+    goal,
+    record: goal,
+    revision: goal.revision || 0,
+  };
+}
+
+export function managedIssueMarker(ref) {
+  const target = managedIssueTarget(ref);
+  return {
+    kind: target.kind,
+    ref: target.ref,
+    marker: createMarker(target.kind, target.ref),
+    revision: target.revision,
+    issue_number: target.record.issue_number || null,
+  };
+}
+
+function parseIssueIdentity(value, label) {
+  const identity = remoteIdentityFromUrl(value);
+  if (!identity) throw new Error(`${label} must be a canonical HTTPS GitHub issue URL`);
+  const url = new URL(value);
+  if (!/^\/[^/]+\/[^/]+\/issues\/[1-9]\d*\/?$/i.test(url.pathname)
+    || url.search || url.hash || url.username || url.password) {
+    throw new Error(`${label} must be a canonical HTTPS GitHub issue URL, not a pull request or a URL with extra parameters`);
+  }
+  return identity;
+}
+
+function countMarkerLines(body, marker) {
+  if (typeof body !== 'string') return 0;
+  return body.split(/\r?\n/).filter((line) => line.trim() === marker).length;
+}
+
+function remoteIssuesWithMarker(marker, origin, ref) {
+  const result = ghJson(['api', '--paginate', '--slurp',
+    `repos/${origin.repository}/issues?state=all&per_page=100`], {
+    label: `verify managed issue marker for ${ref}`,
+  });
+  if (!Array.isArray(result)) throw new Error(`GitHub returned an invalid issue list while verifying ${ref}`);
+  return result.flat(Infinity).filter((issue) => issue && typeof issue === 'object');
+}
+
+function findBindingTarget(ref, issueNumber, origin) {
+  const records = [];
+  for (const track of listTracks()) {
+    records.push({
+      kind: 'lane',
+      ref: `#${trackToLaneId(track.track_id)}`,
+      record: track,
+    });
+  }
+  for (const goal of localManagedGoals()) {
+    const goalIdentity = goalRef(goal, goal.username);
+    records.push({ kind: 'goal', ref: goalIdentity, record: goal });
+    for (const task of getOrderedTasks(goal)) {
+      records.push({ kind: 'task', ref: taskRef(goal, task, goal.username), record: task });
+    }
+  }
+  return records.filter(({ record }) => Number(record.issue_number) === issueNumber
+    && remoteRecordMatches(record, origin));
+}
+
+function sameManagedIssue(record, issueNumber, origin) {
+  return Number(record.issue_number) === issueNumber && remoteRecordMatches(record, origin);
+}
+
+export function bindManagedIssue(ref, issueUrl, { expectedRevision } = {}) {
+  if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0) {
+    throw new Error('expected_revision must be a non-negative integer');
+  }
+  const target = managedIssueTarget(ref);
+  const requestedIdentity = parseIssueIdentity(issueUrl, 'issue_url');
+  const origin = remoteOrigin();
+  if (!origin) throw new Error('GitHub origin remote is required to bind a managed issue');
+  if (requestedIdentity.host !== origin.host || requestedIdentity.repository !== origin.repository.toLowerCase()) {
+    throw new Error(`Issue URL targets ${requestedIdentity.host}/${requestedIdentity.repository}, not origin ${origin.host}/${origin.repository}`);
+  }
+
+  const marker = createMarker(target.kind, target.ref);
+  const remoteIssues = remoteIssuesWithMarker(marker, origin, target.ref);
+  const remoteMatches = remoteIssues.filter((issue) => {
+    const identity = remoteIdentityFromUrl(issue.html_url || issue.url);
+    return Number(issue.number) === requestedIdentity.number
+      && identity?.host === origin.host
+      && identity.repository === origin.repository.toLowerCase();
+  });
+  if (remoteMatches.length !== 1) {
+    throw new Error(`GitHub issue #${requestedIdentity.number} was missing or ambiguous in ${origin.repository}`);
+  }
+  const issue = remoteMatches[0];
+  if (Object.hasOwn(issue, 'pull_request')) {
+    throw new Error(`GitHub issue #${requestedIdentity.number} is a pull request; only issues can be bound`);
+  }
+  const verifiedUrl = issue.html_url;
+  const verifiedIdentity = parseIssueIdentity(verifiedUrl, 'GitHub returned issue URL');
+  if (!Number.isSafeInteger(issue.number) || issue.number !== requestedIdentity.number
+    || verifiedIdentity.host !== origin.host
+    || verifiedIdentity.repository !== origin.repository.toLowerCase()
+    || verifiedIdentity.number !== requestedIdentity.number) {
+    throw new Error(`GitHub returned an issue identity that does not match ${issueUrl}`);
+  }
+  if (countMarkerLines(issue.body, marker) !== 1) {
+    throw new Error(`GitHub issue #${issue.number} must contain exactly one canonical managed marker for ${target.ref}`);
+  }
+  const markerOwners = remoteIssues.filter((item) => countMarkerLines(item.body, marker) > 0);
+  if (markerOwners.length !== 1 || markerOwners[0] !== issue) {
+    throw new Error(`Canonical managed marker for ${target.ref} is ambiguous in ${origin.repository}`);
+  }
+
+  const bindingLock = path.join(getClipsDbDir(), '.github-issue-bindings');
+  return withRecordLock(bindingLock, () => {
+    const current = managedIssueTarget(target.ref);
+    const owners = findBindingTarget(current.ref, issue.number, origin);
+    if (owners.length > 1) {
+      throw new Error(`GitHub issue #${issue.number} has conflicting local mappings: ${owners.map((owner) => owner.ref).join(', ')}`);
+    }
+    if (owners.length === 1 && owners[0].ref !== current.ref) {
+      throw new Error(`GitHub issue #${issue.number} is already mapped to ${owners[0].ref}; refusing a duplicate binding`);
+    }
+    if (current.record.issue_number != null) {
+      if (sameManagedIssue(current.record, issue.number, origin)) {
+        return {
+          kind: current.kind,
+          ref: current.ref,
+          issue_number: issue.number,
+          issue_url: verifiedUrl,
+          repository: origin.repository,
+          remote_host: origin.host,
+          revision: current.revision,
+          already_bound: true,
+        };
+      }
+      throw new Error(`${current.ref} already maps to a different GitHub issue; refusing to replace the mapping`);
+    }
+    if (current.revision !== expectedRevision) {
+      throw new Error(`Revision conflict for ${current.ref}: expected r${expectedRevision}, current r${current.revision}. Read the record again before retrying.`);
+    }
+    if (current.record.github_create_pending?.marker
+      && current.record.github_create_pending.marker !== marker) {
+      throw new Error(`Pending managed issue marker for ${current.ref} conflicts with its canonical marker`);
+    }
+    if (current.kind === 'lane') {
+      appendTrackEvent(current.trackId, {
+        event: 'lane_github_synced',
+        lane_id: current.laneId,
+        issue_number: issue.number,
+        issue_url: verifiedUrl,
+        repository: origin.repository,
+        remote_host: origin.host,
+      }, getClipsDbDir(), { expectedRevision });
+    } else {
+      appendEvent(current.goalId, {
+        event: current.kind === 'task' ? 'task_github_synced' : 'github_synced',
+        goal_id: current.goalId,
+        ...(current.kind === 'task' ? { task_id: current.taskId } : {}),
+        timestamp: new Date().toISOString(),
+        issue_number: issue.number,
+        issue_url: verifiedUrl,
+        repository: origin.repository,
+        remote_host: origin.host,
+      }, {
+        ...(current.username ? { username: current.username } : {}),
+        expectedRevision,
+      });
+    }
+
+    const updated = managedIssueTarget(current.ref);
+    return {
+      kind: updated.kind,
+      ref: updated.ref,
+      issue_number: issue.number,
+      issue_url: verifiedUrl,
+      repository: origin.repository,
+      remote_host: origin.host,
+      revision: updated.revision,
+      already_bound: false,
+    };
+  });
 }
 
 function goalsForLane(laneId) {

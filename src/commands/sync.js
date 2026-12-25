@@ -1,5 +1,5 @@
 // CLI command: lanes sync
-import { pushTrack, previewSync, syncAll, syncGoal } from '../lib/sync.js';
+import { bindManagedIssue, managedIssueMarker, pushTrack, previewSync, syncAll, syncGoal } from '../lib/sync.js';
 import { readCollaborationCapability } from '../lib/collaboration.js';
 import { laneToTrackId, normalizeLaneId, readLane } from '../lib/lanes.js';
 import { parseRef, readGoalWithTasks } from '../lib/core.js';
@@ -7,12 +7,18 @@ import { parseRef, readGoalWithTasks } from '../lib/core.js';
 const USAGE = `Usage: lanes sync [ref]
        lanes sync status [--json]
        lanes sync preview [record-ref] [--json]
+       lanes sync marker <record-ref> [--json]
+       lanes sync bind <record-ref> <issue-url> --expected-revision <revision> [--json]
 
   lanes sync                 Explicitly pull and push GitHub data when enabled
   lanes sync #g001           Pull GitHub data; push only this Goal
   lanes sync #l001           Push this Lane and reconcile managed child links
   lanes sync status --json   Read project collaboration state without network
   lanes sync preview --json  Preview local actions without network
+  lanes sync marker #g001 --json
+                             Read the canonical marker and local target revision
+  lanes sync bind #g001 https://github.com/org/repo/issues/12 --expected-revision 4 --json
+                             Verify a marked issue read-only, then save its local mapping
 
 Collaboration is project-local. Toggling changes only the setting:
   lanes config collaboration true|false
@@ -72,6 +78,46 @@ function printPreview(args) {
       console.log(`  ${action.kind}${relation} ${action.ref}${parent}: ${action.action}`);
     }
     for (const diagnostic of preview.diagnostics) console.log(`⚠️  ${diagnostic}`);
+  }
+}
+
+function printManagedIssueMarker(args) {
+  const refs = args.filter((arg) => arg !== '--json');
+  if (refs.length !== 1) throw new Error('Usage: lanes sync marker <record-ref> [--json]');
+  const result = managedIssueMarker(refs[0]);
+  if (args.includes('--json')) console.log(JSON.stringify(result, null, 2));
+  else console.log(`${result.marker}\nTarget ${result.ref} is at revision r${result.revision}.`);
+}
+
+function bindManagedIssueFromArgs(args) {
+  const values = [];
+  let expectedRevision;
+  let expectedRevisionProvided = false;
+  for (let index = 0; index < args.length; index++) {
+    const arg = args[index];
+    if (arg === '--json') continue;
+    if (arg === '--expected-revision') {
+      if (expectedRevisionProvided || index + 1 >= args.length) {
+        throw new Error('Usage: lanes sync bind <record-ref> <issue-url> --expected-revision <revision> [--json]');
+      }
+      const value = args[++index];
+      if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value))) {
+        throw new Error('expected_revision must be a non-negative integer');
+      }
+      expectedRevision = Number(value);
+      expectedRevisionProvided = true;
+      continue;
+    }
+    if (arg.startsWith('--')) throw new Error(`Unknown bind option: ${arg}`);
+    values.push(arg);
+  }
+  if (values.length !== 2 || !expectedRevisionProvided) {
+    throw new Error('Usage: lanes sync bind <record-ref> <issue-url> --expected-revision <revision> [--json]');
+  }
+  const result = bindManagedIssue(values[0], values[1], { expectedRevision });
+  if (args.includes('--json')) console.log(JSON.stringify(result, null, 2));
+  else {
+    console.log(`${result.already_bound ? 'Already bound' : 'Bound'} ${result.ref} to ${result.issue_url} (revision r${result.revision}).`);
   }
 }
 
@@ -136,6 +182,8 @@ export function runSyncCommand(args) {
   const [action, ...rest] = args;
   if (action === 'status') return printStatus(rest);
   if (action === 'preview') return printPreview(rest);
+  if (action === 'marker') return printManagedIssueMarker(rest);
+  if (action === 'bind') return bindManagedIssueFromArgs(rest);
   if (args.includes('--json')) {
     throw new Error('Use --json with `lanes sync status` or `lanes sync preview`');
   }
