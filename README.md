@@ -2,11 +2,11 @@
 
 Give your coding agent an outcome. Lanes breaks the work into goals and verifiable tasks, coordinates native workers, and records the result on GitHub.
 
-> **v4 preview.** This checkout contains breaking changes. Read the [upgrade guide](docs/v4-upgrade.md) before switching from the v3 tracker.
+> **Upgrading from v3?** Lanes 4 retires the local tracker. Read the [upgrade guide](docs/v4-upgrade.md) before switching from the v3 tracker.
 
 ## Install the CLI and skills
 
-Run `npm install -g @dfosco/lanes@beta`. Global installs use the bundled Skillshop library and the Skillshop npm API to install six skills in each configured global destination. Claude uses `~/.claude/skills`. Codex, OpenCode and Others share `~/.agents/skills`. Without a Skillshop configuration, Lanes uses only the shared directory. No separate Skillshop CLI is required. Reopen your agent session to discover them. Local dependencies leave user skills alone.
+Run `npm install -g @dfosco/lanes`. Global installs use the bundled Skillshop library and the Skillshop npm API to install six skills in each configured global destination. Claude uses `~/.claude/skills`. Codex, OpenCode and Others share `~/.agents/skills`. Without a Skillshop configuration, Lanes uses only the shared directory. No separate Skillshop CLI is required. Reopen your agent session to discover them. Local dependencies leave user skills alone.
 
 If npm blocks install scripts, run `lanes skills install` to install or repair the skills. The installer updates copies it manages, restores missing files and preserves local edits and symlinks. Review any reported conflicts with older versions before moving them aside and rerunning the command.
 
@@ -21,7 +21,7 @@ node src/cli.js context query "How do we recover a lost publication?"
 node src/cli.js github resume dfosco/lanes 18 --json
 ```
 
-Open this checkout with an agent that discovers project skills. To try the CLI elsewhere, run `npm pack` and install the resulting tarball with `npm install -g ./dfosco-lanes-4.0.0-beta.3.tgz`. For another project, install the six packaged skills from a clean checkout into an empty skills directory using `npx skillshop@4.1.0 install-user . --to /absolute/path/to/project/.agents/skills`. Review existing skills before replacing anything.
+Open this checkout with an agent that discovers project skills. To try the CLI elsewhere, run `npm pack` and install the resulting tarball with `npm install -g ./dfosco-lanes-4.0.0.tgz`. For another project, install the six packaged skills from a clean checkout into an empty skills directory using `npx skillshop@4.1.0 install-user . --to /absolute/path/to/project/.agents/skills`. Review existing skills before replacing anything.
 
 ## Ask for a change
 

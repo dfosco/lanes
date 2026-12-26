@@ -1,5 +1,20 @@
 # Lanes
 
+## 4.0.0
+
+Lanes 4 uses GitHub issues and sub-issues to track work. Agents can publish plans, resume work from GitHub and attach reviewed change receipts to the delivering pull request or originating issue.
+
+### Upgrading from 3.x
+
+**Breaking change.** The local tracker, `clips` alias, plugin dashboards and provider-specific orchestration are retired. Lanes 4 leaves existing private stores untouched and does not migrate them automatically. Keep a copy of your v3 checkout and stores. Read the [upgrade guide](https://github.com/dfosco/lanes/blob/v4.0.0/docs/v4-upgrade.md) before switching.
+
+### Delivery and installation
+
+- Preview a plan locally and identify tasks that can run together with your agent host’s native workers. (`1214b9c`, `8990fcb`)
+- Audit a commit range against requirements and verification evidence before publishing a receipt. (`e4d6273`)
+- Query source annotations and Markdown lessons directly from a checkout. (`3e78ef6`)
+- Install with `npm install -g @dfosco/lanes`. Global installs set up six skills in configured Skillshop destinations and preserve local edits. (`0bd81fb`)
+
 ## 4.0.0-beta.3
 
 - Install and repair skills in each configured global Skillshop destination, including Claude. Keep local edits separate in each destination.
