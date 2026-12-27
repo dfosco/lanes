@@ -33,6 +33,12 @@ Choose a supported lighter model that can handle the bounded task. Honor explici
 - For a failed launch or missing worker, verify native session state and reconcile the latest handoff and changed paths. Hold uncertain paths. Continue unaffected coordination. Retry bounded corrections with new evidence. Report persistent blockers precisely.
 - Capture the result, candidate revision and dirty paths, observed evidence for each acceptance criterion, and material deviations or blockers. Link detailed logs and discoveries when available. Include short excerpts when they affect the next decision. Retire the worker promptly and confirm release before reassigning its scope. Reconcile with the current plan before updating checkboxes. Keep GitHub writes coordinated through one manager.
 
+## Own the development preview
+
+During implementation, create and own a development preview when the project supports one. Use the project's documented development or preview workflow and reuse a healthy preview of the intended checkout when available. Delegate setup or repairs when useful and retain responsibility for the preview across worker handoffs.
+
+Verify that the requested route, or the project's default entry point, serves the intended version. Share the reachable URL once verified. Keep the preview available and current as changes are integrated, and recheck it after updates or restarts. Report any blocker that prevents a usable preview.
+
 ## Verify the integrated result
 
 Delegate integration of real providers and consumers. Delegate independent comparison of user intent, amended plan, complete diff and observed checks. A summary alone cannot satisfy acceptance. Route defects to bounded correction and rerun affected checks after edits or squash merges.
