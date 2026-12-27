@@ -1,5 +1,9 @@
 # Lanes
 
+## 4.1.2
+
+- Lane Manager owns the project’s development preview during implementation. It starts or reuses the preview, verifies the route, shares the URL, and keeps it current across worker handoffs.
+
 ## 4.1.1
 
 - Lane Manager starts Codex workers with fresh context by default, scopes resume reads to the next decision, and keeps steering and evidence handoffs concise.
