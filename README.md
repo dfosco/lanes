@@ -10,6 +10,8 @@ Run `npm install -g @dfosco/lanes`. Global installs use the bundled Skillshop li
 
 If npm blocks install scripts, run `lanes skills install` to install or repair the skills. The installer updates copies it manages, restores missing files and preserves local edits and symlinks. Review any reported conflicts with older versions before moving them aside and rerunning the command.
 
+Run `lanes upgrade` to install the stable npm release into the same global prefix as the running CLI and refresh its bundled skills, even when npm install scripts are disabled.
+
 ## Try it from a checkout
 
 Use Node.js 22 or 24, Git and an authenticated GitHub CLI for GitHub operations. Planning previews and local architecture queries work offline.
@@ -21,7 +23,7 @@ node src/cli.js context query "How do we recover a lost publication?"
 node src/cli.js github resume dfosco/lanes 18 --json
 ```
 
-Open this checkout with an agent that discovers project skills. To try the CLI elsewhere, run `npm pack` and install the resulting tarball with `npm install -g ./dfosco-lanes-4.0.0.tgz`. For another project, install the six packaged skills from a clean checkout into an empty skills directory using `npx skillshop@4.1.0 install-user . --to /absolute/path/to/project/.agents/skills`. Review existing skills before replacing anything.
+Open this checkout with an agent that discovers project skills. To try the CLI elsewhere, run `npm pack` and pass the reported tarball filename to `npm install -g`. For another project, install the six packaged skills from a clean checkout into an empty skills directory using `npx skillshop@4.1.0 install-user . --to /absolute/path/to/project/.agents/skills`. Review existing skills before replacing anything.
 
 ## Ask for a change
 

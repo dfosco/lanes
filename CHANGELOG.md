@@ -1,5 +1,10 @@
 # Lanes
 
+## 4.1.0
+
+- Run `lanes upgrade` to install the stable npm release into the running CLI’s global prefix and refresh the bundled skills, even when npm install scripts are disabled.
+- Lane Manager assigns code discovery and implementation to visible, steerable workers. It prefers a lighter model when the task and routing policy allow it.
+
 ## 4.0.0
 
 Lanes 4 uses GitHub issues and sub-issues to track work. Agents can publish plans, resume work from GitHub and attach reviewed change receipts to the delivering pull request or originating issue.

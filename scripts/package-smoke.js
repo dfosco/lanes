@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import {execFileSync} from 'node:child_process'
+import {execFileSync,spawnSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
-import {mkdtempSync,mkdirSync,readFileSync,writeFileSync,rmSync,existsSync} from 'node:fs'
+import {mkdtempSync,mkdirSync,readFileSync,writeFileSync,rmSync,existsSync,realpathSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {pathToFileURL} from 'node:url'
@@ -30,7 +30,7 @@ try {
   assert.equal(Object.keys(manifest.skills).length,6)
   for(const path of Object.values(manifest.skills)) assert.ok(existsSync(new URL('SKILL.md',path)))
   assert.equal(run(cli,['--version']).trim(),pack.version)
-  const prefix=join(temp,'global')
+  const prefix=join(temp,'global prefix')
   const globalCli=join(prefix,'bin','lanes')
   const installGlobal=()=>run('npm',[...install,'--global','--prefix',prefix])
   const skillFile=(name,dir=skills)=>join(dir,name,'SKILL.md')
@@ -50,6 +50,38 @@ try {
   }
   verifyManaged()
   assert.ok(!existsSync(claude),'Unconfigured installs use the shared directory only')
+
+  // Simulate npm with a different default prefix and disabled lifecycle scripts.
+  const npmBin=join(temp,'upgrade-bin')
+  mkdirSync(npmBin)
+  const npmLog=join(temp,'upgrade-npm.json')
+  writeFileSync(join(npmBin,'npm'), `#!/usr/bin/env node
+require('node:fs').writeFileSync(process.env.LANES_TEST_NPM_LOG, JSON.stringify({
+  args: process.argv.slice(2), prefix: process.env.npm_config_prefix,
+}))
+process.exit(Number(process.env.LANES_TEST_NPM_EXIT || 0))
+`, {mode:0o755})
+  const upgradeEnv={...env,PATH:npmBin+':'+env.PATH,
+    npm_config_prefix:join(temp,'different prefix'),npm_config_ignore_scripts:'true',
+    LANES_TEST_NPM_LOG:npmLog}
+  const upgrade=(bin=globalCli,flags={})=>spawnSync(bin,['upgrade'],{
+    cwd,env:{...upgradeEnv,...flags},encoding:'utf8',input:'',timeout:15000,
+  })
+  rmSync(join(skills,'lane-manager'),{recursive:true})
+  const localUpgrade=upgrade(cli)
+  assert.equal(localUpgrade.status,1,localUpgrade.stderr)
+  assert.match(localUpgrade.stderr,/npm global installation/)
+  assert.ok(!existsSync(npmLog))
+  const failedUpgrade=upgrade(globalCli,{LANES_TEST_NPM_EXIT:'7'})
+  assert.equal(failedUpgrade.status,1,failedUpgrade.stderr)
+  assert.match(failedUpgrade.stderr,/package upgrade failed: exit 7/)
+  assert.ok(!existsSync(skillFile('lane-manager')))
+  const successfulUpgrade=upgrade()
+  assert.equal(successfulUpgrade.status,0,successfulUpgrade.stderr)
+  assert.deepEqual(JSON.parse(readFileSync(npmLog,'utf8')),{
+    args:['install','--global','@dfosco/lanes@latest'],prefix:realpathSync(prefix),
+  })
+  verifyManaged()
 
   // Simulate beta.1's per-skill receipt in a home without a Skillshop lock.
   rmSync(skills,{recursive:true})

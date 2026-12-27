@@ -5,9 +5,10 @@ import {streamCommand,streamHelp} from './stream.js'
 import {planCommand,planHelp} from './plan.js'
 import {readFileSync} from 'node:fs'
 import {githubCommand,githubHelp} from './github.js'
+import {upgradeCommand,upgradeHelp} from './upgrade.js'
 
 const commands = {skills:skillsCommand,context:contextCommand,audit:auditCommand,receipt:receiptCommand,stream:streamCommand,plan:planCommand,github:githubCommand}
-const help = ['skills install  Install or repair bundled user skills in configured Skillshop global destinations',contextHelp,auditHelp,streamHelp,planHelp,githubHelp]
+const help = [upgradeHelp,'skills install  Install or repair bundled user skills in configured Skillshop global destinations',contextHelp,auditHelp,streamHelp,planHelp,githubHelp]
 
 export async function run(args) {
   const [name,...rest] = args
@@ -15,6 +16,7 @@ export async function run(args) {
     console.log('Lanes v4 • JSON on stdin or --input FILE. Use --json for structured output.\n\n'+help.join('\n\n'))
     return
   }
+  if (name==='upgrade') return upgradeCommand(rest)
   if (!Object.hasOwn(commands,name)) throw Error('Unknown command: '+name+'. Run lanes --help.')
   const source = rest.indexOf('--input')
   let raw = ''
