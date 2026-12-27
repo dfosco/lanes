@@ -1,5 +1,9 @@
 # Lanes
 
+## 4.1.1
+
+- Lane Manager starts Codex workers with fresh context by default, scopes resume reads to the next decision, and keeps steering and evidence handoffs concise.
+
 ## 4.1.0
 
 - Run `lanes upgrade` to install the stable npm release into the running CLI’s global prefix and refresh the bundled skills, even when npm install scripts are disabled.
