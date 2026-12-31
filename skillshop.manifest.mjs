@@ -6,6 +6,7 @@ const skills = Object.freeze({
   "skill:lane-radar": new URL("./.agents/skills/lane-radar/", import.meta.url).href,
   "skill:lane-worker": new URL("./.agents/skills/lane-worker/", import.meta.url).href,
   "skill:lanes": new URL("./.agents/skills/lanes/", import.meta.url).href,
+  "skill:lanes-stack": new URL("./.agents/skills/lanes-stack/", import.meta.url).href,
 });
 
 export default Object.freeze({

@@ -36,6 +36,7 @@
     "skillshop.manifest.mjs",
     "CHANGELOG.md",
     ".agents/skills/lanes",
+    ".agents/skills/lanes-stack",
     ".agents/skills/lane-manager",
     ".agents/skills/lane-worker",
     ".agents/skills/lane-curator",
@@ -68,6 +69,7 @@
     "managedFiles": [],
     "userInstall": [
       "skill:lanes",
+      "skill:lanes-stack",
       "skill:lane-manager",
       "skill:lane-worker",
       "skill:lane-curator",

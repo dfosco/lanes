@@ -27,7 +27,8 @@ try {
   const root=join(temp,'node_modules/@dfosco/lanes')
   const cli=join(temp,'node_modules/.bin/lanes')
   const manifest=(await import(pathToFileURL(join(root,'skillshop.manifest.mjs')))).default
-  assert.equal(Object.keys(manifest.skills).length,6)
+  const expected=['lane-audit','lane-curator','lane-manager','lane-radar','lane-worker','lanes','lanes-stack']
+  assert.deepEqual(Object.keys(manifest.skills).sort(),expected.map(name=>'skill:'+name))
   for(const path of Object.values(manifest.skills)) assert.ok(existsSync(new URL('SKILL.md',path)))
   assert.equal(run(cli,['--version']).trim(),pack.version)
   const prefix=join(temp,'global prefix')
@@ -49,6 +50,13 @@ try {
     }
   }
   verifyManaged()
+  const alias=readFileSync(skillFile('lanes'),'utf8')
+  assert.match(alias,/Always read and follow \[Lane Manager\]\(\.\.\/lane-manager\/SKILL\.md\)/i)
+  const stack=readFileSync(skillFile('lanes-stack'),'utf8')
+  assert.match(stack,/^name: lanes-stack$/m)
+  assert.match(stack,/single agent session/i)
+  assert.match(stack,/one PR stack/i)
+  assert.match(stack,/first safe implementation break/i)
   assert.ok(!existsSync(claude),'Unconfigured installs use the shared directory only')
 
   // Simulate npm with a different default prefix and disabled lifecycle scripts.
