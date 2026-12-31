@@ -1,5 +1,9 @@
 # Lanes
 
+## 4.2.0
+
+- Make `/lanes` an alias for `/lane-manager` and add `/lanes-stack` for single-session delivery with queued issue updates.
+
 ## 4.1.2
 
 - Lane Manager owns the project’s development preview during implementation. It starts or reuses the preview, verifies the route, shares the URL, and keeps it current across worker handoffs.
